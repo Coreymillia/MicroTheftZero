@@ -137,6 +137,7 @@ void cruiseCity(float dt) {
 void startCity(bool walk = false) {
     world::reset();
     world::byItself = false;
+    world::manualDrive = walk;
     if (walk) world::startOnFoot();
     cityNeedsRender = true;
 }

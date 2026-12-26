@@ -47,7 +47,10 @@ pauses during driving, backs out of menus and settings, resumes a paused
 city/road game, and quits only from the main menu or intro. On foot, press `E`
 next to a parked or stopped car to get in; while driving, `E` gets out. On the
 CardputerZero keyboard the arrow keys are the Fn layer on `F/X/Z/C`; the game
-accepts `F/X/Z/C` directly without Fn as well.
+accepts `F/X/Z/C` directly without Fn as well. In the On Foot ride, a car stays
+stopped after you get in: press forward (`W`, `F`, or Up) to start driving and
+back (`S`, `X`, or Down) to brake to a stop. Press and hold back again while
+stopped to reverse; releasing back stops. Reverse has no auto throttle.
 
 ## Build
 

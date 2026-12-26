@@ -13,6 +13,10 @@ bool byItself = true;   // nobody plays: the car drives by itself
 void reset() {          // a new game
   onFoot = false;
   foot = {};
+  manualDrive = false;
+  driveOn = false;
+  reversing = false;
+  backHeldPrev = false;
   setCameraHeight(CAR_CAMH);
   startSky();
   placeRoadside();
@@ -43,11 +47,28 @@ void update(float dt, int clicks = 0, int turn = 0, int move = 0, int holdTurn =
   }
   if (boostLeft > 0) boostLeft = max(0.0f, boostLeft - dt);
   if (boostCool > 0) boostCool = max(0.0f, boostCool - dt);
+  if (manualDrive && !onFoot) {
+    const bool fwd = holdMove > 0 || move > 0;
+    const bool backHeld = holdMove < 0;
+    const bool backTap = move < 0;
+    if (fwd) {
+      driveOn = true;
+      reversing = false;
+    }
+    if (driveOn && (backHeld || backTap)) {
+      driveOn = false;          // back first stops the auto driving
+      reversing = false;
+    } else if (!driveOn && backHeld && !backHeldPrev && me.v <= 0.08f) {
+      reversing = true;         // a fresh hold while stopped backs up
+    }
+    if (!backHeld) reversing = false;   // letting go stops the reverse
+    backHeldPrev = backHeld;
+  }
   if (onFoot) {
     moveFoot(dt, turn, move, holdTurn, holdMove);
   } else {
     if (byItself) driveItself(dt);
-    else drivePlayer(dt, clicks, boost);
+    else drivePlayer(dt, manualDrive ? turn : clicks, boost);
     me.x += cosf(me.h) * me.v * dt;
     me.y += sinf(me.h) * me.v * dt;
   }

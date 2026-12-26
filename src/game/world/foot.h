@@ -330,6 +330,9 @@ void exitCar() {
   setCameraHeight(FOOT_CAMH);
   me.v = 0;
   boostLeft = 0;
+  driveOn = false;
+  reversing = false;
+  backHeldPrev = false;
   toTurn = 0;
   me.camH = foot.h;
   footCamDist = FOOT_CAMDIST;
@@ -351,6 +354,9 @@ void enterBody(int idx) {
   bodies[idx] = {};
   foot = {};
   onFoot = false;
+  driveOn = false;
+  reversing = false;
+  backHeldPrev = false;
   setCameraHeight(CAR_CAMH);
   camDist = CAR_CAMDIST;
   me.camH = me.h;

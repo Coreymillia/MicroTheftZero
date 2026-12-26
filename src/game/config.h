@@ -65,6 +65,7 @@
 #define WORLD_WALK_SPEED 0.30f    // your character on foot, per second
 #define WORLD_WALK_BACK  0.16f    // the same walking backwards
 #define WORLD_WALK_TURN  3.0f     // how fast the walker turns, radians per second
+#define WORLD_REVERSE_SPEED  0.26f   // backing up while holding back, per second
 #define WORLD_BOOST_SPEED    0.88f   // your car while boosting, per second
 #define WORLD_BOOST_SECONDS  1.2f    // how long one burst of speed lasts
 #define WORLD_BOOST_COOLDOWN 8.0f    // seconds from a boost until the next one

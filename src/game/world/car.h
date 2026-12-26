@@ -12,6 +12,10 @@ struct State {
 uint8_t mePaint = 0;          // the paint of the car the player drives now
 float boostLeft = 0;          // seconds of burst speed still left
 float boostCool = 0;          // seconds until the next boost is ready
+bool manualDrive = false;     // On Foot ride: forward starts and back stops the car
+bool driveOn = false;         // manual drive: forward was pressed and back has not stopped it
+bool reversing = false;       // manual drive: backing up while back is held
+bool backHeldPrev = false;    // back was held last frame, to tell a new press from braking
 P2 good = {0, 0};             // the last place outside of all houses
 bool braking = false;
 
@@ -39,16 +43,29 @@ const float BEND = 5.5f;             // 1 / smallest radius
 float toTurn = 0;                    // what is left of the turn the player asked for
 
 void drivePlayer(float dt, int clicks, bool boost = false) {
-  if (boost && boostCool <= 0 && boostLeft <= 0) {
+  const bool reversingNow = manualDrive && reversing;
+  const bool stopped = manualDrive && !driveOn && !reversingNow;
+  const bool canBoost = !manualDrive || driveOn;
+  if (boost && boostCool <= 0 && boostLeft <= 0 && canBoost) {
     boostLeft = WORLD_BOOST_SECONDS;
     boostCool = WORLD_BOOST_COOLDOWN;
   }
   toTurn = constrain(toTurn + clicks * CLICK, -3.6f, 3.6f);
-  braking = false;
   const float speed = WORLD_SPEED + (WORLD_SPEED_TURN - WORLD_SPEED) * min(1.0f, fabsf(toTurn) / 0.7f);
-  const float target = boostLeft > 0 ? WORLD_BOOST_SPEED : speed;
-  me.v += constrain(target - me.v, -1.4f * dt, (boostLeft > 0 ? 3.2f : (me.v < 0 ? 2.0f : 0.7f)) * dt);
-  const float most = max(fabsf(me.v), 0.3f) * BEND * dt, step = constrain(toTurn * min(1.0f, dt * 8), -most, most);
+  float target = boostLeft > 0 ? WORLD_BOOST_SPEED : speed;
+  if (manualDrive) {
+    if (reversingNow) target = -WORLD_REVERSE_SPEED;
+    else if (!driveOn) target = 0.0f;
+  }
+  const float change = target - me.v;
+  float rate;
+  if (change > 0) rate = me.v < 0 ? 2.2f : (boostLeft > 0 && canBoost ? 3.2f : 0.7f);
+  else rate = reversingNow ? 1.0f : (stopped ? 2.2f : 1.4f);
+  me.v += constrain(change, -rate * dt, rate * dt);
+  braking = stopped && me.v > 0.02f;
+  const bool steerable = !(manualDrive && !driveOn && !reversingNow);
+  const float most = steerable ? max(fabsf(me.v), 0.3f) * BEND * dt : 0.0f;
+  const float step = most > 0 ? constrain(toTurn * min(1.0f, dt * 8), -most, most) : 0.0f;
   me.h = wrapAngle(me.h + step);
   toTurn -= step;
 }
@@ -173,6 +190,9 @@ void placeCar() {
   mePaint = 0;
   boostLeft = 0;
   boostCool = 0;
+  driveOn = false;
+  reversing = false;
+  backHeldPrev = false;
   me.camH = me.h;
   toTurn = 0;
   pathN = 0;
