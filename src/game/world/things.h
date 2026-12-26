@@ -63,6 +63,22 @@ HOT void drawPerson(const Person &p, int32_t x, int32_t z, int32_t k) {
   }
 }
 
+// The player on foot: the same picture as the people, with its own character.
+HOT void drawFoot(int32_t x, int32_t z, int32_t k) {
+  Person p = {};
+  p.x = foot.x;
+  p.y = foot.y;
+  p.up = foot.up;
+  p.vx = foot.vx;
+  p.vy = foot.vy;
+  p.mood = foot.down ? LIES : WALKS;
+  p.who = foot.who;
+  p.dir = foot.dir;
+  p.walked = foot.walked;
+  p.t = foot.downT;
+  drawPerson(p, x, z, k);
+}
+
 // ---------- Coins -----------------------------------------------------------------------
 // One coin, standing and spinning; r: its radius in px, turn: 0..255, how far it is
 // turned (255 = facing you).
@@ -102,7 +118,7 @@ HOT void drawStack(int cx, int base, int r, int n, int z8) {   // coins lying on
 }
 
 // ---------- From far to near -------------------------------------------------------------
-enum Kind : uint8_t { T_PALM, T_LAMP, T_CAR, T_BODY, T_FALLEN, T_PERSON, T_COIN, T_DROP, T_ME };
+enum Kind : uint8_t { T_PALM, T_LAMP, T_CAR, T_BODY, T_FALLEN, T_PERSON, T_COIN, T_DROP, T_ME, T_FOOT };
 struct Thing {
   int32_t z, x, wx, wy;    // as the camera sees it, and its place in 1/4096 cell
   Kind kind;
@@ -176,6 +192,7 @@ HOT void drawThing(const Thing &t) {
     case T_PALM: drawPalm(sx, base, k, z8, t.z > 8192 ? C_PALMF : C_PALM); break;
     case T_LAMP: drawLamp(sx, base, k, z8); break;
     case T_PERSON: drawPerson(people[t.idx], t.x, t.z, k); break;
+    case T_FOOT: drawFoot(t.x, t.z, k); break;
     case T_COIN:
       disc(sx, base - 1, max(1, coinR * 3 / 4), max(1, coinR / 5), C_BLACK, z8);
       drawSpinning(sx, base - (k * 15 >> 16) - coinR / 2, coinR, coinTurn(t.idx), z8);
@@ -185,7 +202,7 @@ HOT void drawThing(const Thing &t) {
       if (d.t < DROP_SECONDS - 4 || (int)(d.t * 6) & 1) drawStack(sx, base - (int)(d.up * 4096) * F / t.z, coinR, d.n, z8);
       break;
     }
-    case T_ME: drawCar(t.wx, t.wy, t.c, t.s, PAINTS[0], {braking}); break;
+    case T_ME: drawCar(t.wx, t.wy, t.c, t.s, PAINTS[mePaint], {braking}); break;
     default: drawOther(t, k, sx, base, z8);
   }
 }
@@ -204,7 +221,10 @@ void drawThings() {
   }
   for (int i = 0; i < WALKERS; i++) if (people[i].mood) addAt(people[i].x, people[i].y, T_PERSON, i);
   for (int i = 0; i < DROPS; i++) if (drops[i].n) addAt(drops[i].x, drops[i].y, T_DROP, i);
-  addThing((int32_t)(me.x * 4096), (int32_t)(me.y * 4096), T_ME, 0, (int)(cosf(me.h) * 16384), (int)(sinf(me.h) * 16384), 400);
+  if (onFoot)
+    addThing((int32_t)(foot.x * 4096), (int32_t)(foot.y * 4096), T_FOOT, 0, 0, 0, 400);
+  else
+    addThing((int32_t)(me.x * 4096), (int32_t)(me.y * 4096), T_ME, 0, (int)(cosf(me.h) * 16384), (int)(sinf(me.h) * 16384), 400);
   for (int i = 0; i < thingCount; i++) drawThing(things[farFirst[i]]);
 }
 

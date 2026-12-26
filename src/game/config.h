@@ -62,6 +62,9 @@
 #define WORLD_DEFAULT    1        // 1 = the free city is the first choice after Play, on boards that have it
 #define WORLD_SPEED      0.58f    // your car, per second
 #define WORLD_SPEED_TURN 0.4f     // the same in a turn
+#define WORLD_WALK_SPEED 0.30f    // your character on foot, per second
+#define WORLD_WALK_BACK  0.16f    // the same walking backwards
+#define WORLD_WALK_TURN  3.0f     // how fast the walker turns, radians per second
 #define WORLD_TRAFFIC    24       // cars that drive around you
 #define WORLD_PEOPLE     16       // people around you, fewer than there are characters
 #define WORLD_STAR_SECONDS   15.0f   // until one wanted star goes away

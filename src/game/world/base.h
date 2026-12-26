@@ -29,7 +29,9 @@ const int W = 240, H = 240, HORIZON = 96;
 #endif
 const int F = 110;             // focal length in px
 const float U = 1 / 164.0f;    // one px of the driving game in cells
-const float CAMH = 60 * U, CAMDIST = 78 * U;   // the camera: height, and distance behind the car
+const float CAR_CAMH = 60 * U, CAR_CAMDIST = 78 * U;   // the camera behind the car: height and distance
+const float FOOT_CAMH = 0.17f, FOOT_CAMDIST = 0.34f;   // the same on foot: lower and closer
+float camH = CAR_CAMH;         // the camera height the scene uses now
 const int MAP = 64;            // cells per side
 const int PERIOD = 4;          // a street every 4 cells
 const uint32_t ZMAX = 12 << 16;   // how far houses are drawn, in cells (16.16)

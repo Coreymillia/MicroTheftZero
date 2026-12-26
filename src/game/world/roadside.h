@@ -93,7 +93,7 @@ void placeRoadside() {   // everything stands again
   memset(fallen, 0, sizeof fallen);
 }
 
-void wake(const Roadside &r);    // a parked car that is hit becomes a car that can move (traffic.h)
+Body *wake(const Roadside &r);   // a parked car that is hit becomes a car that can move (traffic.h)
 
 // What a moving car touches at the side of the street. True if a post broke.
 bool hitRoadside(const Body &b, int cx, int cy) {

@@ -22,6 +22,23 @@ int16_t tanX[W];                           // sideways step of the ray per colum
 uint16_t angX[W];                          // its angle, 1024 = all around
 uint32_t zRow[H];                          // distance of a ground row, 16.16
 
+// Heights in 1/1024 cell, and the same camera height the shapes read.
+const int FLOOR10 = (int)(24 * U * 1024 + 0.5f), ROOF10 = (int)(14 * U * 1024 + 0.5f);
+int CAM10 = (int)(CAR_CAMH * 1024);
+int HMAX10 = 15 * FLOOR10 + ROOF10 - CAM10;   // the highest house above the camera
+int CAMH16 = (int)(CAR_CAMH * 65536);         // the camera height, 16.16
+
+// Call after changing camH (car or on foot): the ground rows and the wall
+// heights all follow the height of the eye.
+void setCameraHeight(float h) {
+  camH = h;
+  CAM10 = (int)(camH * 1024);
+  HMAX10 = 15 * FLOOR10 + ROOF10 - CAM10;
+  CAMH16 = (int)(camH * 65536);
+  for (int y = 0; y < H; y++)
+    zRow[y] = y > HORIZON ? (uint32_t)(camH * F / (y - HORIZON) * 65536) : 0xffffffff;
+}
+
 void makeGround() {
   enum { SW, CURB, ROAD0, ROAD1, CENTER, BLOCK0, BLOCK1, FAR = 8 };   // FAR: the same on the east or south side
   for (int i = 0; i < 1024; i++) {
@@ -71,7 +88,7 @@ void makeTables() {
     colTop[x] = 0;
     colEnd[x] = H;
   }
-  for (int y = 0; y < H; y++) zRow[y] = y > HORIZON ? (uint32_t)(CAMH * F / (y - HORIZON) * 65536) : 0xffffffff;
+  setCameraHeight(camH);
 }
 
 // ---------- Houses and sky ----------------------------------------------------------
@@ -91,10 +108,6 @@ inline int fadeOf(uint32_t z) {
   const int f = ((int)(z >> 8) - 384) / 512;
   return f < 0 ? 0 : f > FADES - 1 ? FADES - 1 : f;
 }
-
-// Heights in 1/1024 cell.
-const int CAM10 = (int)(CAMH * 1024), FLOOR10 = (int)(24 * U * 1024 + 0.5f), ROOF10 = (int)(14 * U * 1024 + 0.5f);
-const int HMAX10 = 15 * FLOOR10 + ROOF10 - CAM10;   // the highest house above the camera
 
 // One column of a house: x, from row y0 to y1; z: its distance; s: px per cell, 10.6;
 // u: how far along the wall. `foot`: its lower end can be seen.

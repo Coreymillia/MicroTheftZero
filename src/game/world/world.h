@@ -4,12 +4,16 @@
 #include "crashes.h"
 #include "people.h"
 #include "hud.h"
+#include "foot.h"
 
 namespace world {
 
 bool byItself = true;   // nobody plays: the car drives by itself
 
 void reset() {          // a new game
+  onFoot = false;
+  foot = {};
+  setCameraHeight(CAR_CAMH);
   startSky();
   placeRoadside();
   placeCar();
@@ -29,7 +33,7 @@ void init() {           // once, after the start
   reset();
 }
 
-void update(float dt, int clicks = 0) {
+void update(float dt, int clicks = 0, int turn = 0, int move = 0) {
   me.t += dt;
   if (caughtFor > 0) {  // everything stands still, only the message and the sky move
     me.v = 0;
@@ -37,14 +41,19 @@ void update(float dt, int clicks = 0) {
     if ((caughtFor -= dt) <= 0) letGo();
     return;
   }
-  if (byItself) driveItself(dt);
-  else drivePlayer(dt, clicks);
-  me.x += cosf(me.h) * me.v * dt;
-  me.y += sinf(me.h) * me.v * dt;
+  if (onFoot) {
+    moveFoot(dt, turn, move);
+  } else {
+    if (byItself) driveItself(dt);
+    else drivePlayer(dt, clicks);
+    me.x += cosf(me.h) * me.v * dt;
+    me.y += sinf(me.h) * me.v * dt;
+  }
   movePolice(dt);
   moveBodies(dt);
   moveFallen(dt);
   bumps();
+  if (onFoot) collideFoot(dt);
   coolDown(dt);
   moveCoins(dt);
   movePeople(dt);

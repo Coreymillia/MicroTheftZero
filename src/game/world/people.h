@@ -284,6 +284,10 @@ void walk(Person &p, float dt) {
     const bool comes = b.v > 0.1f && -bx * b.c - by * b.s > 0 && fabsf(-bx * b.s + by * b.c) < 0.5f;
     if (p.crossing && d > 0.7f && comes && p.wait < 3) stop = true;
   }
+  if (onFoot) {   // the walker in the way
+    const float fx = foot.x - p.x, fy = foot.y - p.y;
+    if (fx * dx + fy * dy > 0 && fx * fx + fy * fy < 0.025f) stop = true;
+  }
   if (stop) {
     p.wait += dt;
     if (p.wait > 4) turnBack(p);

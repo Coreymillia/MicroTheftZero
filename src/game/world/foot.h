@@ -1,0 +1,376 @@
+#pragma once
+// The player on foot: walking, getting run over, leaving a car and taking
+// another one. A stopped or parked car can be entered; a moving one is left
+// alone for now (the driver personalities come later).
+#include "hud.h"
+
+namespace world {
+
+const float FOOT_WALK = WORLD_WALK_SPEED;   // cells per second
+const float FOOT_BACK = WORLD_WALK_BACK;    // backwards is slower
+const float FOOT_TURN = WORLD_WALK_TURN;    // radians per second at full turn
+const float FOOT_R = 0.045f;                // collision radius of the walker, in cells
+
+inline void syncMeToFoot() {
+  me.x = foot.x;
+  me.y = foot.y;
+  me.h = foot.h;
+  me.v = 0;
+  me.turn = 0;
+}
+
+// Keeps the walker out of houses and out of the water.
+inline void offFoot(float &x, float &y) {
+  const float m = 0.035f;
+  if (solid(x + m, y)) x = floorf(x + m) - m;
+  else if (solid(x - m, y)) x = floorf(x - m) + 1 + m;
+  if (solid(x, y + m)) y = floorf(y + m) - m;
+  else if (solid(x, y - m)) y = floorf(y - m) + 1 + m;
+  if (wet(x, y) && cellAt((int)floorf(x), (int)floorf(y)) >= PLOT) {
+    float nx, ny;
+    const float d = DRY - shoreAt(x, y, &nx, &ny);
+    x += nx * d;
+    y += ny * d;
+  }
+}
+
+inline bool footSpotFree(float x, float y) {
+  if (closed(x, y)) return false;
+  for (auto &b : bodies)
+    if (b.mode && touches(b, x, y, FOOT_R)) return false;
+  return true;
+}
+
+inline void knockFoot(float vx, float vy) {
+  foot.down = true;
+  foot.downT = 1.5f;
+  foot.vx = vx * 0.9f;
+  foot.vy = vy * 0.9f;
+  foot.vup = 0.35f + 0.35f * min(1.5f, hypotf(vx, vy));
+  foot.up = max(foot.up, 0.01f);
+  foot.v = 0;
+  foot.go = foot.spin = 0;
+}
+
+// One step of the walker. `turn`: left/right clicks; `move`: forward/back clicks.
+void moveFoot(float dt, int turn, int move) {
+  foot.safe = max(0.0f, foot.safe - dt);
+  foot.spin = constrain(foot.spin + turn * 0.6f, -1.0f, 1.0f);
+  foot.go = constrain(foot.go + move * 0.6f, -1.0f, 1.0f);
+  const float decay = min(1.0f, dt * 4.0f);
+  foot.spin -= foot.spin * decay;
+  foot.go -= foot.go * decay;
+
+  if (foot.down) {
+    foot.downT -= dt;
+    const float nx = foot.x + foot.vx * dt, ny = foot.y + foot.vy * dt;
+    if (!closed(nx, ny)) {
+      foot.x = nx;
+      foot.y = ny;
+    } else {
+      foot.vx = foot.vy = 0;
+    }
+    offFoot(foot.x, foot.y);
+    if (foot.up <= 0) {
+      const float v = hypotf(foot.vx, foot.vy);
+      if (v > 0) {
+        const float k = max(0.0f, 1 - 2.2f * dt / v);
+        foot.vx *= k;
+        foot.vy *= k;
+      }
+    }
+    if (foot.up > 0 || foot.vup > 0) {
+      foot.vup -= 2.6f * dt;
+      foot.up += foot.vup * dt;
+      if (foot.up <= 0) {
+        foot.up = 0;
+        foot.vup = foot.vup < -0.3f ? -foot.vup * 0.3f : 0;
+      }
+    }
+    if (foot.downT <= 0 && foot.up <= 0) {   // gets up and walks away
+      foot.down = false;
+      foot.vx = foot.vy = 0;
+      foot.safe = 1.0f;
+      foot.go = foot.spin = 0;
+    }
+    syncMeToFoot();
+    return;
+  }
+
+  foot.h = wrapAngle(foot.h + foot.spin * FOOT_TURN * dt);
+  const float want = foot.go >= 0 ? foot.go * FOOT_WALK : foot.go * FOOT_BACK;
+  foot.v += constrain(want - foot.v, -2.4f * dt, 2.2f * dt);
+  foot.x += cosf(foot.h) * foot.v * dt;
+  foot.y += sinf(foot.h) * foot.v * dt;
+  offFoot(foot.x, foot.y);
+  foot.walked += fabsf(foot.v) * dt;
+  foot.dir = (uint8_t)((int)lroundf(foot.h / QUARTER_TURN) & 3);
+  syncMeToFoot();
+}
+
+// Cars and roadside cars against the walker: stationary ones block, moving
+// ones knock the walker down. Called after the cars have moved.
+void collideFoot(float dt) {
+  (void)dt;
+  if (!onFoot) return;
+  for (int i = 0; i < BODIES; i++) {
+    Body &b = bodies[i];
+    if (!b.mode) continue;
+    if (max(fabsf(b.x - foot.x), fabsf(b.y - foot.y)) > 0.35f) continue;
+    if (!touches(b, foot.x, foot.y, FOOT_R)) continue;
+    const float bvx = b.vx + b.c * b.v, bvy = b.vy + b.s * b.v;
+    const float speed = hypotf(bvx, bvy);
+    if (!foot.down && foot.safe <= 0 && speed > 0.12f) {
+      knockFoot(bvx, bvy);
+      if (b.mode == CHASES) policeHit();
+      b.v *= 0.7f;
+      b.vx *= 0.6f;
+      b.vy *= 0.6f;
+      continue;
+    }
+    if (!foot.down) {
+      float dx = foot.x - b.x, dy = foot.y - b.y;
+      float d = hypotf(dx, dy);
+      if (d < 1e-4f) {
+        dx = b.s;
+        dy = -b.c;
+        d = 1;
+      }
+      dx /= d;
+      dy /= d;
+      for (int k = 0; k < 5 && touches(b, foot.x, foot.y, FOOT_R); k++) {
+        foot.x += dx * 0.03f;
+        foot.y += dy * 0.03f;
+      }
+      offFoot(foot.x, foot.y);
+    }
+  }
+  // Parked cars along the street are solid too.
+  const int cx0 = (int)floorf(foot.x), cy0 = (int)floorf(foot.y);
+  for (int cy = cy0 - 1; cy <= cy0 + 1; cy++) for (int cx = cx0 - 1; cx <= cx0 + 1; cx++) {
+    if (!onMap(cx, cy) || !hasThings(cx, cy)) continue;
+    for (int k = 0; k < 2; k++) {
+      const Roadside r = roadside(cx, cy, k);
+      if (!r.car) continue;
+      Body b = {};
+      b.x = r.carX / 4096.0f;
+      b.y = r.carY / 4096.0f;
+      b.c = r.c;
+      b.s = r.s;
+      if (fabsf(b.x - foot.x) > 0.3f || fabsf(b.y - foot.y) > 0.3f) continue;
+      if (foot.down || !touches(b, foot.x, foot.y, FOOT_R)) continue;
+      float dx = foot.x - b.x, dy = foot.y - b.y;
+      float d = hypotf(dx, dy);
+      if (d < 1e-4f) {
+        dx = b.s;
+        dy = -b.c;
+        d = 1;
+      }
+      dx /= d;
+      dy /= d;
+      for (int n = 0; n < 5 && touches(b, foot.x, foot.y, FOOT_R); n++) {
+        foot.x += dx * 0.03f;
+        foot.y += dy * 0.03f;
+      }
+      offFoot(foot.x, foot.y);
+    }
+  }
+  syncMeToFoot();
+}
+
+// ---------- Getting in and out of cars --------------------------------------------
+struct CarTarget {
+  bool found;
+  bool roadside;
+  int index, cx, cy, k;
+  float x, y;
+};
+
+// The nearest stopped body or parked car the walker can get into.
+CarTarget findCar() {
+  CarTarget best = {};
+  float bestD = 0.40f;
+  for (int i = 0; i < BODIES; i++) {
+    const Body &b = bodies[i];
+    if (!b.mode) continue;
+    const float speed = hypotf(b.vx + b.c * b.v, b.vy + b.s * b.v);
+    if (speed > 0.10f || fabsf(b.w) > 0.3f) continue;
+    const float d = hypotf(b.x - foot.x, b.y - foot.y);
+    if (d >= bestD) continue;
+    bestD = d;
+    best.found = true;
+    best.roadside = false;
+    best.index = i;
+    best.x = b.x;
+    best.y = b.y;
+  }
+  const int cx0 = (int)floorf(foot.x), cy0 = (int)floorf(foot.y);
+  for (int cy = cy0 - 1; cy <= cy0 + 1; cy++) for (int cx = cx0 - 1; cx <= cx0 + 1; cx++) {
+    if (!onMap(cx, cy) || !hasThings(cx, cy)) continue;
+    for (int k = 0; k < 2; k++) {
+      const Roadside r = roadside(cx, cy, k);
+      if (!r.car) continue;
+      const float x = r.carX / 4096.0f, y = r.carY / 4096.0f;
+      const float d = hypotf(x - foot.x, y - foot.y);
+      if (d >= bestD) continue;
+      bestD = d;
+      best.found = true;
+      best.roadside = true;
+      best.cx = cx;
+      best.cy = cy;
+      best.k = k;
+      best.x = x;
+      best.y = y;
+    }
+  }
+  return best;
+}
+
+bool canEnter() { return onFoot && findCar().found; }
+
+// A driver who is taken out of a car becomes a pedestrian walking away.
+void ejectDriver(const Body &b) {
+  Person *slot = nullptr;
+  float far = -1;
+  for (auto &p : people) {
+    if (!p.mood) {
+      slot = &p;
+      break;
+    }
+    const float d = fabsf(p.x - b.x) + fabsf(p.y - b.y);
+    if (d > far) {
+      far = d;
+      slot = &p;
+    }
+  }
+  if (!slot) return;
+  uint32_t used = 1;
+  for (auto &p : people)
+    if (p.mood && &p != slot) used |= 1u << p.who;
+  int who = 1 + (rnd() >> 8) % (PEOPLE - 1);
+  while (used >> who & 1) who = who % (PEOPLE - 1) + 1;
+  float x = b.x + b.s * 0.17f, y = b.y - b.c * 0.17f;
+  if (closed(x, y)) {
+    x = b.x - b.s * 0.17f;
+    y = b.y + b.c * 0.17f;
+  }
+  if (closed(x, y)) {
+    x = b.x;
+    y = b.y;
+  }
+  Person p = {};
+  p.x = x;
+  p.y = y;
+  p.mood = WALKS;
+  p.who = (uint8_t)who;
+  p.off = 0.385f;
+  p.speed = 0.13f + (rnd() >> 8 & 31) / 1000.0f;
+  p.dir = 0;
+  mark(p);
+  findWay(p);
+  p.scared = 1.5f;
+  *slot = p;
+}
+
+// The car the player is driving turns into a parked body, and the walker
+// appears next to its door.
+void exitCar() {
+  if (onFoot) return;
+  int slot = TRAFFIC;
+  float far = -1;
+  for (int i = TRAFFIC; i < TRAFFIC + PUSHED; i++) {
+    bodies[i].fromPlayer = false;
+    const float d = bodies[i].mode ? fabsf(bodies[i].x - me.x) + fabsf(bodies[i].y - me.y) : 1e9f;
+    if (d > far) {
+      far = d;
+      slot = i;
+    }
+  }
+  if (bodies[slot].mode && bodies[slot].fromRoadside) setBit(taken, bodies[slot].key, false);
+  Body &b = bodies[slot];
+  b = {};
+  b.mode = LOOSE;
+  b.x = me.x;
+  b.y = me.y;
+  b.h = wrapAngle(me.h);
+  b.c = cosf(b.h);
+  b.s = sinf(b.h);
+  b.paint = mePaint;
+  b.fromPlayer = true;
+  mark(b);
+
+  const float c = cosf(me.h), s = sinf(me.h);
+  float fx = me.x, fy = me.y;
+  const float spots[4][2] = {{me.x + s * 0.18f, me.y - c * 0.18f},
+                             {me.x - s * 0.18f, me.y + c * 0.18f},
+                             {me.x - c * 0.24f, me.y - s * 0.24f},
+                             {me.x + c * 0.24f, me.y + s * 0.24f}};
+  for (auto &p : spots)
+    if (footSpotFree(p[0], p[1])) {
+      fx = p[0];
+      fy = p[1];
+      break;
+    }
+
+  foot = {};
+  foot.x = fx;
+  foot.y = fy;
+  foot.h = me.h;
+  foot.who = FOOT_WHO;
+  foot.dir = (uint8_t)((int)lroundf(foot.h / QUARTER_TURN) & 3);
+  onFoot = true;
+  setCameraHeight(FOOT_CAMH);
+  me.v = 0;
+  toTurn = 0;
+  me.camH = foot.h;
+  footCamDist = FOOT_CAMDIST;
+  syncMeToFoot();
+  moveCamera(1.0f);
+}
+
+void enterBody(int idx) {
+  Body b = bodies[idx];
+  if (!b.mode) return;
+  if (b.mode == DRIVES || b.mode == CHASES) ejectDriver(b);
+  me.x = b.x;
+  me.y = b.y;
+  me.h = wrapAngle(b.h);
+  me.v = 0;
+  me.turn = 0;
+  mePaint = b.paint;
+  toTurn = 0;
+  bodies[idx] = {};
+  foot = {};
+  onFoot = false;
+  setCameraHeight(CAR_CAMH);
+  camDist = CAR_CAMDIST;
+  me.camH = me.h;
+  moveCamera(1.0f);
+  good = {me.x, me.y};
+}
+
+void enterRoadside(int cx, int cy, int k) {
+  const Roadside r = roadside(cx, cy, k);
+  if (!r.car) return;
+  Body *p = wake(r);
+  if (!p) return;
+  enterBody((int)(p - bodies));
+}
+
+// E while driving: get out. E while walking: take the nearest stopped car.
+void useVehicle() {
+  if (!onFoot) {
+    exitCar();
+    return;
+  }
+  const CarTarget t = findCar();
+  if (!t.found) return;
+  if (t.roadside) enterRoadside(t.cx, t.cy, t.k);
+  else enterBody(t.index);
+}
+
+void startOnFoot() {
+  if (!onFoot) exitCar();
+}
+
+}  // namespace world

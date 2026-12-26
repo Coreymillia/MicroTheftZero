@@ -11,7 +11,6 @@ struct Eye {
   float x, y, c, s;                        // place and direction of the camera
   int32_t X, Y, C, S;                      // the same: place in 1/4096 cell, direction 2.14
 } eye;
-const int CAMH16 = (int)(CAMH * 65536);    // its height, 16.16
 
 void placeEye() {
   eye.x = me.camX;

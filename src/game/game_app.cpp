@@ -31,6 +31,7 @@ bool paused = false;
 Mode afterSiren = Mode::Wanted;
 Preferences prefs;
 const Ride FIRST_RIDE = HAS_WORLD ? FREE_CITY : ROAD_3D;
+constexpr int kRideCount = HAS_WORLD ? (int)RIDES : (int)RIDES - 1;
 int ride = FIRST_RIDE;
 Mode settingsFrom = Mode::Menu;
 bool howCity = false;
@@ -80,9 +81,28 @@ void drawCity(bool hud, bool allowReuse = false) {
     fullFrame();
 }
 
-void updateCity(float dt, int clicks) {
+void updateCity(float dt, int clicks, int turn = 0, int move = 0) {
     cityNeedsRender = true;
-    world::update(dt, clicks);
+    world::update(dt, clicks, turn, move);
+}
+
+void useCityAction() { world::useVehicle(); }
+
+void drawCityPrompt() {
+    const char *msg = nullptr;
+    if (world::onFoot) {
+        if (world::canEnter()) msg = "E  ENTER CAR";
+    } else if (ride == ON_FOOT) {
+        msg = "E  GET OUT";
+    }
+    if (!msg) return;
+    gfx->setTextSize(2);
+    const int w = (int)strlen(msg) * 12 + 16, x = screen::cx - w / 2, y = screen::h - 26;
+    gfx->fillRoundRect(x, y, w, 18, 9, C(0x0a0014));
+    gfx->drawRoundRect(x, y, w, 18, 9, C(0xff3ea5));
+    gfx->setTextColor(C(0xffffff));
+    gfx->setCursor(x + 8, y + 2);
+    gfx->print(msg);
 }
 
 void cruiseCity(float dt) {
@@ -91,9 +111,10 @@ void cruiseCity(float dt) {
     world::update(dt);
 }
 
-void startCity() {
+void startCity(bool walk = false) {
     world::reset();
     world::byItself = false;
+    if (walk) world::startOnFoot();
     cityNeedsRender = true;
 }
 
@@ -128,9 +149,11 @@ void drawStart(float dt) {
 void fullFrame() { useMainScreen(); gfx = board::canvas; }
 void beginCity() {}
 void drawCity(bool) {}
-void updateCity(float, int) {}
+void updateCity(float, int, int = 0, int = 0) {}
+void useCityAction() {}
+void drawCityPrompt() {}
 void cruiseCity(float) {}
-void startCity() {}
+void startCity(bool = false) {}
 void leaveCity() {}
 void openCityMap() {}
 void drawCityMap(float, int) {}
@@ -154,7 +177,7 @@ void pickRide(int r) {
 }
 
 void drawRide(float dt, uint32_t ms) {
-    if (ride == FREE_CITY) {
+    if (ride == FREE_CITY || ride == ON_FOOT) {
         cruiseCity(dt);
         drawCity(false);
     } else {
@@ -166,6 +189,7 @@ void drawRide(float dt, uint32_t ms) {
 
 const Sprite &rideName() {
     if (ride == FREE_CITY) return SPR_FREE_CITY;
+    if (ride == ON_FOOT) return SPR_ON_FOOT;
     if (HAS_WORLD) return ride == ROAD_3D ? SPR_DRIVE_3D : SPR_DRIVE_2D;
     return ride == ROAD_3D ? SPR_MODE_3D : SPR_MODE_2D;
 }
@@ -182,11 +206,15 @@ void keep(const char *key, bool value) {
 
 void keepRide() {
     if (SCREEN_TURNS) return;
-    if (HAS_WORLD) keep("free", ride == FREE_CITY);
-    if (ride != FREE_CITY) keep("view3d", ride == ROAD_3D);
+    if (HAS_WORLD) {
+        keep("free", ride == FREE_CITY);
+        keep("foot", ride == ON_FOOT);
+    }
+    if (ride != FREE_CITY && ride != ON_FOOT) keep("view3d", ride == ROAD_3D);
 }
 
 int keptRide() {
+    if (HAS_WORLD && prefs.getBool("foot", false)) return ON_FOOT;
     if (HAS_WORLD && prefs.getBool("free", WORLD_DEFAULT)) return FREE_CITY;
     return prefs.getBool("view3d", VIEW_3D_DEFAULT) ? ROAD_3D : ROAD_2D;
 }
@@ -205,8 +233,8 @@ void setMode(Mode m) {
 }
 
 void startRide() {
-    if (ride == FREE_CITY) startCity();
-    setMode(ride == FREE_CITY ? Mode::City : Mode::Play);
+    if (ride == FREE_CITY || ride == ON_FOOT) startCity(ride == ON_FOOT);
+    setMode((ride == FREE_CITY || ride == ON_FOOT) ? Mode::City : Mode::Play);
 }
 
 // ---------- Pause menus ---------------------------------------------------------
@@ -307,7 +335,7 @@ int game_target_fps() {
     if (mode == Mode::City || mode == Mode::CityPaused || mode == Mode::CityMap) return 30;
 #if HAS_WORLD
     if (mode == Mode::Menu && !world::stillStart) return 30;
-    if (mode == Mode::View && ride == FREE_CITY) return 30;
+    if (mode == Mode::View && (ride == FREE_CITY || ride == ON_FOOT)) return 30;
     if (mode == Mode::Settings && menu::lines[menu::setting].value != &city::place) return 30;
 #endif
     return 60;
@@ -327,6 +355,9 @@ void game_loop() {
         view3d::layout();
     }
     int clicks = board::takeClicks();
+    int turn = mtz_input::take_turn();
+    int move = mtz_input::take_move();
+    bool use = mtz_input::take_use();
     bool press = board::takePress();
     bool back = mtz_input::take_back();
     uint32_t ms = millis();
@@ -416,7 +447,7 @@ void game_loop() {
         }
         case Mode::View:
             if (SCREEN_TURNS) pickRide(screen::lying ? ROAD_3D : ROAD_2D);
-            else if (clicks) pickRide(FIRST_RIDE + wrapIndex(ride - FIRST_RIDE + clicks, RIDES - FIRST_RIDE));
+            else if (clicks) pickRide(FIRST_RIDE + wrapIndex(ride - FIRST_RIDE + clicks, kRideCount - FIRST_RIDE));
             drawRide(dt, ms);
             menu::renderView(rideName(), rideHint(), modeT);
             if (press) {
@@ -484,8 +515,10 @@ void game_loop() {
                 setMode(Mode::CityPaused);
                 clicks = 0;
             }
-            updateCity(dt, clicks);
+            if (use) useCityAction();
+            updateCity(dt, clicks, turn, move);
             drawCity(true);
+            drawCityPrompt();
             break;
         case Mode::CityPaused:
             menu::choice = wrapIndex(menu::choice + clicks, CITY_CHOICES);

@@ -9,8 +9,25 @@ struct State {
   float x, y, h, v, turn;     // place, heading, speed
   float camX, camY, camH, t;
 } me;
+uint8_t mePaint = 0;          // the paint of the car the player drives now
 P2 good = {0, 0};             // the last place outside of all houses
 bool braking = false;
+
+// ---------- On foot -------------------------------------------------------------
+// The player outside of a car. Walking uses the same grid, walls, water and
+// pictures of people as the rest of the city.
+struct Foot {
+  float x, y, h, v;             // place, heading, forward speed
+  float go, spin;               // smoothed forward/back and turn input
+  float walked;                 // distance walked, for the step pictures
+  float vx, vy, up, vup;        // knocked back and thrown into the air
+  float downT, safe;            // time left lying down; time until a car can hit again
+  uint8_t who, dir;             // character picture, facing
+  bool down;                    // knocked down: no control until standing up
+};
+Foot foot = {};
+bool onFoot = false;          // the player is walking, not driving
+const uint8_t FOOT_WHO = 0;   // character picture of the player on foot
 
 // ---------- The player drives ---------------------------------------------------
 // Every click asks for a bit more turn; the car takes it as fast as its steering
@@ -109,15 +126,30 @@ void driveItself(float dt) {
 // It follows a bit later than the car turns, and comes closer when there is a
 // house behind the car. If that is not enough it goes into the house, and the
 // house is not drawn.
-float camDist = CAMDIST;
+float camDist = CAR_CAMDIST;
+float footCamDist = FOOT_CAMDIST;
 void moveCamera(float dt) {
+  if (onFoot) {
+    me.camH = wrapAngle(me.camH + wrapAngle(foot.h - me.camH) * min(1.0f, dt * 4.5f));
+    const float cx = cosf(me.camH), cy = sinf(me.camH);
+    auto isFree = [&](float d) {
+      const float m = 0.05f, x = foot.x - cx * d, y = foot.y - cy * d;
+      return !solid(x - m, y - m) && !solid(x + m, y - m) && !solid(x - m, y + m) && !solid(x + m, y + m);
+    };
+    float dist = FOOT_CAMDIST;
+    while (dist > 0.18f && !isFree(dist)) dist -= 0.02f;
+    footCamDist += (dist - footCamDist) * min(1.0f, dt * 8);
+    me.camX = foot.x - cx * footCamDist;
+    me.camY = foot.y - cy * footCamDist;
+    return;
+  }
   me.camH = wrapAngle(me.camH + wrapAngle(me.h - me.camH) * min(1.0f, dt * 3.2f));
   const float cx = cosf(me.camH), cy = sinf(me.camH);
   auto isFree = [&](float d) {
     const float m = 0.06f, x = me.x - cx * d, y = me.y - cy * d;
     return !solid(x - m, y - m) && !solid(x + m, y - m) && !solid(x - m, y + m) && !solid(x + m, y + m);
   };
-  float dist = CAMDIST;
+  float dist = CAR_CAMDIST;
   while (dist > 0.36f && !isFree(dist)) dist -= 0.02f;
   camDist += (dist - camDist) * min(1.0f, dt * 6);
   me.camX = me.x - cx * camDist;
@@ -131,12 +163,14 @@ void placeCar() {
   dir = 3;
   plan = 0;
   me = {atX + 0.5f + LANE, atY + 3.4f, -QUARTER_TURN, 0, 0, 0, 0, 0, 0};
+  mePaint = 0;
   me.camH = me.h;
   toTurn = 0;
   pathN = 0;
   addPoint(me.x, me.y);
   addLine({me.x, me.y}, {me.x, atY + 1.1f});
-  camDist = CAMDIST;
+  camDist = CAR_CAMDIST;
+  footCamDist = FOOT_CAMDIST;
   moveCamera(0);
 }
 

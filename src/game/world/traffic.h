@@ -11,19 +11,21 @@ const int COP0 = TRAFFIC + PUSHED, BODIES = COP0 + COPS;
 Body bodies[BODIES];
 const float CRUISE = 0.42f, CRUISE_TURN = 0.27f;   // cells per second
 
-void wake(const Roadside &r) {
+Body *wake(const Roadside &r) {
   int slot = TRAFFIC;
   float far = -1;
   for (int i = TRAFFIC; i < TRAFFIC + PUSHED; i++) {
-    const float d = bodies[i].mode ? fabsf(bodies[i].x - me.x) + fabsf(bodies[i].y - me.y) : 1e9f;
+    const Body &c = bodies[i];
+    const float d = c.mode ? (c.fromPlayer ? -1.0f : fabsf(c.x - me.x) + fabsf(c.y - me.y)) : 1e9f;
     if (d > far) { far = d; slot = i; }
   }
   Body &b = bodies[slot];
-  if (b.mode) setBit(taken, b.key, false);
+  if (b.mode && b.fromRoadside) setBit(taken, b.key, false);
   setBit(taken, r.key, true);
   b = {};
   b.mode = LOOSE;
   b.key = r.key;
+  b.fromRoadside = true;
   b.paint = r.paint;
   b.x = r.carX / 4096.0f;
   b.y = r.carY / 4096.0f;
@@ -31,6 +33,7 @@ void wake(const Roadside &r) {
   b.s = r.s;
   b.h = atan2f(b.s, b.c);
   mark(b);
+  return &b;
 }
 
 // ---------- Keeping a distance ------------------------------------------------------
@@ -281,9 +284,11 @@ void moveBodies(float dt) {
     } else if (!b.mode) {
       continue;
     } else if (i < COP0 && far > 8) {
-      setBit(taken, b.key, false);
-      b.mode = NONE;
-      continue;
+      if (!b.fromPlayer) {
+        if (b.fromRoadside) setBit(taken, b.key, false);
+        b.mode = NONE;
+        continue;
+      }
     }
     if (b.mode == DRIVES) driveTraffic(b, dt);
     else if (b.mode == CHASES) chase(b, dt);

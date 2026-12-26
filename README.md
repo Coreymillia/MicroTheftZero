@@ -15,6 +15,10 @@ display/input/persistence layer.
 - **Native 320x170 free city:** the city renderer, sky, houses, ground, HUD,
   small map, edge sirens, and full-screen map all draw directly at the
   CardputerZero resolution.
+- **On foot:** a new ride entry that shares the free-city island. Step out of
+  the car, walk around, and take any parked or stopped vehicle. Getting hit by
+  a car knocks you down; you get up and walk away. Free City keeps its usual
+  driving start, and `E` also gets out there.
 - **Full-width menus and overlays:** explicit WIDE layout entries for the intro,
   loading screen, main menu, how-to pages, settings, view panel, pause menus,
   end screens, and 2D/3D road cameras.
@@ -31,13 +35,16 @@ display/input/persistence layer.
 
 | Action | Keys |
 | --- | --- |
-| Move / steer / change lanes | Left / Right arrows, A / D, or W / S |
+| Drive / steer / change lanes | Left / Right arrows, A / D, or W / S |
+| Walk on foot | W / S or Up / Down to walk, A / D or Left / Right to turn |
+| Enter or leave a vehicle | E |
 | Select / pause / confirm | Enter or Space |
 | Back / resume / quit from main menu | Esc or Backspace |
 
-Arrow/A-D/W-S keys repeat when held for menus and steering. Esc pauses during
-driving, backs out of menus and settings, resumes a paused city/road game, and
-quits only from the main menu or intro.
+Arrow/A-D/W-S keys repeat when held for menus, steering, and walking. Esc
+pauses during driving, backs out of menus and settings, resumes a paused
+city/road game, and quits only from the main menu or intro. On foot, press `E`
+next to a parked or stopped car to get in; while driving, `E` gets out.
 
 ## Build
 

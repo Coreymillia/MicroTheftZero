@@ -19,8 +19,11 @@ namespace mtz_input {
 namespace {
 
 std::atomic<int> pending_clicks{0};
+std::atomic<int> pending_turn{0};
+std::atomic<int> pending_move{0};
 std::atomic<bool> pending_press{false};
 std::atomic<bool> pending_back{false};
+std::atomic<bool> pending_use{false};
 
 #if !USE_DESKTOP
 int input_fd = -1;
@@ -84,16 +87,23 @@ void dispatch_key(uint16_t code, bool repeat) {
         case KEY_LEFT:
         case KEY_A:
         case KEY_Z:
-        case KEY_UP:
-        case KEY_W:
             post(Action::Left, repeat);
             break;
         case KEY_RIGHT:
         case KEY_D:
         case KEY_C:
+            post(Action::Right, repeat);
+            break;
+        case KEY_UP:
+        case KEY_W:
+            post(Action::Up, repeat);
+            break;
         case KEY_DOWN:
         case KEY_S:
-            post(Action::Right, repeat);
+            post(Action::Down, repeat);
+            break;
+        case KEY_E:
+            if (!repeat) post(Action::Use);
             break;
         case KEY_ENTER:
         case KEY_KPENTER:
@@ -129,21 +139,32 @@ void shutdown() {
 }
 
 void post(Action action, bool repeat) {
-    if (repeat && (action == Action::Press || action == Action::Back)) return;
+    if (repeat && (action == Action::Press || action == Action::Back || action == Action::Use)) return;
     switch (action) {
         case Action::Left:
-        case Action::Up:
             pending_clicks.fetch_add(-1);
+            pending_turn.fetch_add(-1);
             break;
         case Action::Right:
+            pending_clicks.fetch_add(1);
+            pending_turn.fetch_add(1);
+            break;
+        case Action::Up:
+            pending_clicks.fetch_add(-1);
+            pending_move.fetch_add(1);
+            break;
         case Action::Down:
             pending_clicks.fetch_add(1);
+            pending_move.fetch_add(-1);
             break;
         case Action::Press:
             pending_press.store(true);
             break;
         case Action::Back:
             pending_back.store(true);
+            break;
+        case Action::Use:
+            pending_use.store(true);
             break;
     }
 }
@@ -175,7 +196,10 @@ void poll() {
 }
 
 int take_clicks() { return pending_clicks.exchange(0); }
+int take_turn() { return pending_turn.exchange(0); }
+int take_move() { return pending_move.exchange(0); }
 bool take_press() { return pending_press.exchange(false); }
 bool take_back() { return pending_back.exchange(false); }
+bool take_use() { return pending_use.exchange(false); }
 
 }  // namespace mtz_input

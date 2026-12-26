@@ -134,16 +134,23 @@ public:
                         case SDLK_LEFT:
                         case SDLK_a:
                         case SDLK_z:
-                        case SDLK_UP:
-                        case SDLK_w:
                             post(mtz_input::Action::Left);
                             break;
                         case SDLK_RIGHT:
                         case SDLK_d:
                         case SDLK_c:
+                            post(mtz_input::Action::Right);
+                            break;
+                        case SDLK_UP:
+                        case SDLK_w:
+                            post(mtz_input::Action::Up);
+                            break;
                         case SDLK_DOWN:
                         case SDLK_s:
-                            post(mtz_input::Action::Right);
+                            post(mtz_input::Action::Down);
+                            break;
+                        case SDLK_e:
+                            post(mtz_input::Action::Use);
                             break;
                         case SDLK_RETURN:
                         case SDLK_KP_ENTER:
@@ -250,6 +257,9 @@ std::vector<ScriptEvent> parse_script(const char* text) {
             std::string name = item.substr(colon + 1);
             if (name == "left") events.push_back({frame, mtz_input::Action::Left});
             else if (name == "right") events.push_back({frame, mtz_input::Action::Right});
+            else if (name == "up") events.push_back({frame, mtz_input::Action::Up});
+            else if (name == "down") events.push_back({frame, mtz_input::Action::Down});
+            else if (name == "use") events.push_back({frame, mtz_input::Action::Use});
             else if (name == "press") events.push_back({frame, mtz_input::Action::Press});
             else if (name == "back") events.push_back({frame, mtz_input::Action::Back});
         }
