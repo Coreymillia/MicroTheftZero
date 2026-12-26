@@ -37,6 +37,7 @@ Mode settingsFrom = Mode::Menu;
 bool howCity = false;
 bool quitRequested = false;
 bool cityNeedsRender = true;
+bool mapFromCity = false;
 
 constexpr int kMainW = SCREEN_W;
 constexpr int kMainH = SCREEN_H;
@@ -92,7 +93,7 @@ void drawCityPrompt() {
     const char *msg = nullptr;
     if (world::onFoot) {
         if (world::canEnter()) msg = "E ENTER CAR";
-    } else if (ride == ON_FOOT) {
+    } else if (ride == STREET_MODE) {
         msg = "E GET OUT";
     }
     if (!msg) return;
@@ -202,7 +203,7 @@ void pickRide(int r) {
 }
 
 void drawRide(float dt, uint32_t ms) {
-    if (ride == FREE_CITY || ride == ON_FOOT) {
+    if (ride == FREE_CITY || ride == STREET_MODE) {
         cruiseCity(dt);
         drawCity(false);
     } else {
@@ -214,7 +215,7 @@ void drawRide(float dt, uint32_t ms) {
 
 const Sprite &rideName() {
     if (ride == FREE_CITY) return SPR_FREE_CITY;
-    if (ride == ON_FOOT) return SPR_ON_FOOT;
+    if (ride == STREET_MODE) return SPR_STREET_MODE;
     if (HAS_WORLD) return ride == ROAD_3D ? SPR_DRIVE_3D : SPR_DRIVE_2D;
     return ride == ROAD_3D ? SPR_MODE_3D : SPR_MODE_2D;
 }
@@ -233,13 +234,13 @@ void keepRide() {
     if (SCREEN_TURNS) return;
     if (HAS_WORLD) {
         keep("free", ride == FREE_CITY);
-        keep("foot", ride == ON_FOOT);
+        keep("foot", ride == STREET_MODE);
     }
-    if (ride != FREE_CITY && ride != ON_FOOT) keep("view3d", ride == ROAD_3D);
+    if (ride != FREE_CITY && ride != STREET_MODE) keep("view3d", ride == ROAD_3D);
 }
 
 int keptRide() {
-    if (HAS_WORLD && prefs.getBool("foot", false)) return ON_FOOT;
+    if (HAS_WORLD && prefs.getBool("foot", false)) return STREET_MODE;
     if (HAS_WORLD && prefs.getBool("free", WORLD_DEFAULT)) return FREE_CITY;
     return prefs.getBool("view3d", VIEW_3D_DEFAULT) ? ROAD_3D : ROAD_2D;
 }
@@ -258,8 +259,8 @@ void setMode(Mode m) {
 }
 
 void startRide() {
-    if (ride == FREE_CITY || ride == ON_FOOT) startCity(ride == ON_FOOT);
-    setMode((ride == FREE_CITY || ride == ON_FOOT) ? Mode::City : Mode::Play);
+    if (ride == FREE_CITY || ride == STREET_MODE) startCity(ride == STREET_MODE);
+    setMode((ride == FREE_CITY || ride == STREET_MODE) ? Mode::City : Mode::Play);
 }
 
 // ---------- Pause menus ---------------------------------------------------------
@@ -360,7 +361,7 @@ int game_target_fps() {
     if (mode == Mode::City || mode == Mode::CityPaused || mode == Mode::CityMap) return 30;
 #if HAS_WORLD
     if (mode == Mode::Menu && !world::stillStart) return 30;
-    if (mode == Mode::View && (ride == FREE_CITY || ride == ON_FOOT)) return 30;
+    if (mode == Mode::View && (ride == FREE_CITY || ride == STREET_MODE)) return 30;
     if (mode == Mode::Settings && menu::lines[menu::setting].value != &city::place) return 30;
 #endif
     return 60;
@@ -385,6 +386,7 @@ void game_loop() {
     int holdTurn = mtz_input::held_turn();
     int holdMove = mtz_input::held_move();
     bool boost = mtz_input::take_boost();
+    bool mapKey = mtz_input::take_map();
     bool use = mtz_input::take_use();
     bool press = board::takePress();
     bool back = mtz_input::take_back();
@@ -429,7 +431,7 @@ void game_loop() {
                 setMode(Mode::City);
                 return;
             case Mode::CityMap:
-                setMode(Mode::CityPaused);
+                setMode(mapFromCity ? Mode::City : Mode::CityPaused);
                 return;
         }
     }
@@ -538,6 +540,12 @@ void game_loop() {
             }
             break;
         case Mode::City:
+            if (mapKey) {
+                openCityMap();
+                mapFromCity = true;
+                setMode(Mode::CityMap);
+                break;
+            }
             if (press) {
                 menu::choice = CITY_RESUME;
                 setMode(Mode::CityPaused);
@@ -556,7 +564,7 @@ void game_loop() {
             if (!press) break;
             switch (menu::choice) {
                 case CITY_RESUME: setMode(Mode::City); break;
-                case CITY_MAP: openCityMap(); setMode(Mode::CityMap); break;
+                case CITY_MAP: openCityMap(); mapFromCity = false; setMode(Mode::CityMap); break;
                 case CITY_SETTINGS: openSettings(Mode::CityPaused); break;
                 case CITY_EXIT:
                     leaveCity();
@@ -567,7 +575,7 @@ void game_loop() {
             break;
         case Mode::CityMap:
             drawCityMap(dt, clicks);
-            if (press) setMode(Mode::CityPaused);
+            if (press || mapKey) setMode(mapFromCity ? Mode::City : Mode::CityPaused);
             break;
     }
     if (SHOW_FPS) drawFps();

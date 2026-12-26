@@ -15,10 +15,11 @@ display/input/persistence layer.
 - **Native 320x170 free city:** the city renderer, sky, houses, ground, HUD,
   small map, edge sirens, and full-screen map all draw directly at the
   CardputerZero resolution.
-- **On foot:** a new ride entry that shares the free-city island. Step out of
-  the car, walk around, and take any parked or stopped vehicle. Getting hit by
-  a car knocks you down; you get up and walk away. Free City keeps its usual
-  driving start, and `E` also gets out there.
+- **Street Mode:** a new ride entry that shares the free-city island. Step out
+  of the car, walk around, and take any parked or stopped vehicle. Cars wait
+  for forward to start and support braking and reverse; getting hit knocks you
+  down until you get up. Free City keeps its usual driving start, and `E` also
+  gets out there.
 - **Full-width menus and overlays:** explicit WIDE layout entries for the intro,
   loading screen, main menu, how-to pages, settings, view panel, pause menus,
   end screens, and 2D/3D road cameras.
@@ -36,9 +37,10 @@ display/input/persistence layer.
 | Action | Keys |
 | --- | --- |
 | Drive / steer / change lanes | Left / Right arrows, A / D, or W / S |
-| Walk on foot | W / S or F / X to walk, A / D or Z / C to turn (arrow keys also work) |
+| Walk (Street Mode) | W / S or F / X to walk, A / D or Z / C to turn (arrow keys also work) |
 | Enter or leave a vehicle | E |
 | Boost (in the city) | Shift |
+| Map (free city) | M |
 | Select / pause / confirm | Enter or Space |
 | Back / resume / quit from main menu | Esc or Backspace |
 
@@ -47,7 +49,7 @@ pauses during driving, backs out of menus and settings, resumes a paused
 city/road game, and quits only from the main menu or intro. On foot, press `E`
 next to a parked or stopped car to get in; while driving, `E` gets out. On the
 CardputerZero keyboard the arrow keys are the Fn layer on `F/X/Z/C`; the game
-accepts `F/X/Z/C` directly without Fn as well. In the On Foot ride, a car stays
+accepts `F/X/Z/C` directly without Fn as well. In Street Mode, a car stays
 stopped after you get in: press forward (`W`, `F`, or Up) to start driving and
 back (`S`, `X`, or Down) to brake to a stop. Press and hold back again while
 stopped to reverse; releasing back stops. Reverse has no auto throttle.

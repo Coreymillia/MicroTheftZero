@@ -12,7 +12,7 @@ struct State {
 uint8_t mePaint = 0;          // the paint of the car the player drives now
 float boostLeft = 0;          // seconds of burst speed still left
 float boostCool = 0;          // seconds until the next boost is ready
-bool manualDrive = false;     // On Foot ride: forward starts and back stops the car
+bool manualDrive = false;     // Street Mode: forward starts and back stops the car
 bool driveOn = false;         // manual drive: forward was pressed and back has not stopped it
 bool reversing = false;       // manual drive: backing up while back is held
 bool backHeldPrev = false;    // back was held last frame, to tell a new press from braking

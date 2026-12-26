@@ -29,6 +29,7 @@ std::atomic<bool> pending_press{false};
 std::atomic<bool> pending_back{false};
 std::atomic<bool> pending_use{false};
 std::atomic<bool> pending_boost{false};
+std::atomic<bool> pending_map{false};
 
 void release_held(std::atomic<int>& count) {
     int now = count.load();
@@ -113,6 +114,8 @@ int action_for_code(uint16_t code) {
         case KEY_LEFTSHIFT:
         case KEY_RIGHTSHIFT:
             return static_cast<int>(Action::Boost);
+        case KEY_M:
+            return static_cast<int>(Action::Map);
         case KEY_E:
             return static_cast<int>(Action::Use);
         case KEY_ENTER:
@@ -131,7 +134,7 @@ void dispatch_key(uint16_t code, bool repeat) {
     const int action = action_for_code(code);
     if (action < 0) return;
     const Action a = static_cast<Action>(action);
-    if (repeat && (a == Action::Press || a == Action::Back || a == Action::Use || a == Action::Boost)) return;
+    if (repeat && (a == Action::Press || a == Action::Back || a == Action::Use || a == Action::Boost || a == Action::Map)) return;
     post(a, repeat);
 }
 
@@ -161,7 +164,7 @@ void shutdown() {
 }
 
 void post(Action action, bool repeat) {
-    if (repeat && (action == Action::Press || action == Action::Back || action == Action::Use || action == Action::Boost)) return;
+    if (repeat && (action == Action::Press || action == Action::Back || action == Action::Use || action == Action::Boost || action == Action::Map)) return;
     switch (action) {
         case Action::Left:
             pending_clicks.fetch_add(-1);
@@ -194,6 +197,9 @@ void post(Action action, bool repeat) {
             break;
         case Action::Boost:
             pending_boost.store(true);
+            break;
+        case Action::Map:
+            pending_map.store(true);
             break;
     }
 }
@@ -267,5 +273,6 @@ bool take_press() { return pending_press.exchange(false); }
 bool take_back() { return pending_back.exchange(false); }
 bool take_use() { return pending_use.exchange(false); }
 bool take_boost() { return pending_boost.exchange(false); }
+bool take_map() { return pending_map.exchange(false); }
 
 }  // namespace mtz_input

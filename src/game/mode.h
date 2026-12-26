@@ -4,4 +4,4 @@
 enum class Mode { Intro, Menu, HowTo, Settings, View, Loading, Play, Siren, Caught, Wanted, City, CityPaused, CityMap };
 
 // The ways to play, in the order the view screen offers them.
-enum Ride : unsigned char { FREE_CITY, ROAD_3D, ROAD_2D, ON_FOOT, RIDES };
+enum Ride : unsigned char { FREE_CITY, ROAD_3D, ROAD_2D, STREET_MODE, RIDES };
