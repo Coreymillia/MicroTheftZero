@@ -4,6 +4,7 @@
 #include "gfxutil.h"
 #include "hud.h"
 #include "sprites.h"
+#include "platform/mtz_audio.h"
 
 namespace game {
 
@@ -206,6 +207,7 @@ Result update(float dt, int clicks) {
       if (c.kind == PICK_COIN) {
         coinCount++;
         coinPop = 0.2f;
+        mtz_audio::play(mtz_audio::Sfx::COIN);
       } else {
         bonusSuper = c.kind == PICK_SUPER;
         stars = bonusSuper ? 0 : max(0, stars - 1);
@@ -256,11 +258,15 @@ Result update(float dt, int clicks) {
                     t, c.type, c.x, c.y, c.tx, px, lane, invuln);
       if (Car *p = police()) Serial.printf("      police x=%.0f y=%.0f\n", p->x, p->y);
     }
-    if (c.type == POLICE) return CAUGHT;
+    if (c.type == POLICE) {
+      mtz_audio::play(mtz_audio::Sfx::HIT);
+      return CAUGHT;
+    }
     if (invuln > 0) continue;
     c.alive = false;
     flash = 0.25f;
     invuln = 0.6f;
+    mtz_audio::play(mtz_audio::Sfx::CRASH);
     if (++stars >= MAX_STARS) return WANTED;
   }
   return RUNNING;

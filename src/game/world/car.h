@@ -2,6 +2,7 @@
 // The player's car, the camera behind it, and the driver who takes over when
 // nobody plays.
 #include "island.h"
+#include "platform/mtz_audio.h"
 
 namespace world {
 
@@ -16,6 +17,7 @@ bool manualDrive = false;     // Street Mode: forward starts and back stops the 
 bool driveOn = false;         // manual drive: forward was pressed and back has not stopped it
 bool reversing = false;       // manual drive: backing up while back is held
 bool backHeldPrev = false;    // back was held last frame, to tell a new press from braking
+float footStep = 0;           // walked distance at which the next step sounds
 P2 good = {0, 0};             // the last place outside of all houses
 bool braking = false;
 
@@ -49,6 +51,7 @@ void drivePlayer(float dt, int clicks, bool boost = false) {
   if (boost && boostCool <= 0 && boostLeft <= 0 && canBoost) {
     boostLeft = WORLD_BOOST_SECONDS;
     boostCool = WORLD_BOOST_COOLDOWN;
+    mtz_audio::play(mtz_audio::Sfx::BOOST);
   }
   toTurn = constrain(toTurn + clicks * CLICK, -3.6f, 3.6f);
   const float speed = WORLD_SPEED + (WORLD_SPEED_TURN - WORLD_SPEED) * min(1.0f, fabsf(toTurn) / 0.7f);
@@ -193,6 +196,7 @@ void placeCar() {
   driveOn = false;
   reversing = false;
   backHeldPrev = false;
+  footStep = 0;
   me.camH = me.h;
   toTurn = 0;
   pathN = 0;

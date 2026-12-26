@@ -1,0 +1,27 @@
+#pragma once
+
+namespace mtz_audio {
+
+enum class Sfx : unsigned char {
+    COIN,
+    CRASH,
+    BOOST,
+    DOOR,
+    STEP,
+    SHOVE,
+    HIT,
+    TALK,
+    PAINT,
+    SELECT,
+    COUNT
+};
+
+void init();
+void shutdown();
+void play(Sfx sfx);
+void set_sound(bool on);
+void set_radio(bool on);
+void set_radio_active(bool active);
+void set_siren_active(bool active);
+
+}  // namespace mtz_audio

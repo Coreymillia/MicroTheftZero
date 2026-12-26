@@ -35,6 +35,10 @@ display/input/persistence layer.
   shows the battery icon in the main menu.
 - **Performance:** city screens run at the original 30 FPS pace; the road game
   runs at 60 FPS; frozen paused-city frames are reused instead of re-rendering.
+- **Sound and radio:** synthesized sound effects (coins, crashes, boost,
+  footsteps, doors, shoves, hits, talk, paint, UI) and a looping radio tune,
+  with Sound and Radio toggles in Settings. Desktop uses SDL2 audio; the device
+  uses ALSA through `libasound` with graceful fallback when no device opens.
 - **Persistent settings:** file-backed `Preferences` replacement under
   `$XDG_CONFIG_HOME/microtheft/` (or `~/.config/microtheft/`).
 

@@ -2,6 +2,7 @@
 
 #include "game_app.h"
 #include "platform/mtz_input.h"
+#include "platform/mtz_audio.h"
 #include "platform/mtz_video.h"
 
 #include <lvgl.h>
@@ -360,6 +361,8 @@ int Application::run() {
             next_frame = now;
         }
     }
+
+    mtz_audio::shutdown();
 
 #if USE_DESKTOP
     desktop.shutdown_display();

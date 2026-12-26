@@ -3,6 +3,7 @@
 // were taken are stored, and the oldest of them comes back. People who are hit
 // drop a small stack. Driving over it picks it up.
 #include "traffic.h"
+#include "platform/mtz_audio.h"
 
 namespace world {
 
@@ -46,6 +47,7 @@ void dropCoins(float x, float y, float vx, float vy) {
 }
 
 void addCoins(int n) {
+  mtz_audio::play(mtz_audio::Sfx::COIN);
   coinsNew = coinPop > 0.5f ? coinsNew + n : n;
   coins = min(MOST_COINS, coins + n);
   coinPop = 1.2f;

@@ -2,6 +2,7 @@
 // Cars as something solid: what they touch, how they push each other, and what
 // keeps them out of houses and water. Each one is two circles, one at each end.
 #include "car.h"
+#include "platform/mtz_audio.h"
 
 namespace world {
 
@@ -84,6 +85,7 @@ bool collide(Body &a, Body &b, float shareA, bool knock) {
   if (hard) {
     upset(a);
     upset(b);
+    if (a.mode == PLAYER || b.mode == PLAYER) mtz_audio::play(mtz_audio::Sfx::CRASH);
   }
   return hit;
 }

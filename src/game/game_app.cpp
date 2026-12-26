@@ -21,6 +21,7 @@
 #include "venues.h"
 #endif
 #include "platform/mtz_input.h"
+#include "platform/mtz_audio.h"
 
 Arduino_GFX *gfx = board::canvas;
 
@@ -369,6 +370,7 @@ void game_setup() {
     prefs.begin("mtesp32", false);
     city::place = min<int>(prefs.getUChar("place", PLACE_DEFAULT), city::PLACES - 1);
     loadSettings();
+    mtz_audio::init();
     intro::init();
     view3d::init();
     beginCity();
@@ -581,6 +583,7 @@ void game_loop() {
                 const int venue = world::venueAtDoorKind();
                 if (venue >= 0) {
                     venues::open(venue);
+                    mtz_audio::play(mtz_audio::Sfx::SELECT);
                     setMode(Mode::Venue);
                     break;
                 }
@@ -627,6 +630,14 @@ void game_loop() {
 #endif
             break;
     }
+    const bool radioNow = !paused && (mode == Mode::City || mode == Mode::Play || mode == Mode::Siren ||
+                                      mode == Mode::Caught || mode == Mode::Wanted);
+    mtz_audio::set_radio_active(radioNow);
+#if HAS_WORLD
+    mtz_audio::set_siren_active(mode == Mode::City && world::stars > 0);
+#else
+    mtz_audio::set_siren_active(false);
+#endif
     if (SHOW_FPS) drawFps();
     board::show();
 }

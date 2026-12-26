@@ -2,6 +2,7 @@
 // Wanted stars and the police cars they bring.
 #include "traffic.h"
 #include "coins.h"
+#include "platform/mtz_audio.h"
 
 namespace world {
 
@@ -190,6 +191,7 @@ void policeHit() {   // a police car ran into the player
   if (!stars || hitLeft > 0) return;
   copHits++;
   hitLeft = HIT_EVERY;
+  mtz_audio::play(mtz_audio::Sfx::HIT);
 }
 
 void letGo() {       // after the message: no stars, half the coins, and on

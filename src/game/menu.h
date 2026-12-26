@@ -143,13 +143,16 @@ const SettingsLayout SETTINGS_LAYOUTS[4] = {
 };
 const SettingsLayout LONG_LIST_BIG = {38, 20, 166, 19};
 const SettingsLayout LONG_LIST_WIDE = {30, 18, 200, 17};   // WIDE 320x170: eight lines fit with roomy pills
+const SettingsLayout LONG_LIST_WIDE_TIGHT = {20, 14, 210, 14};   // more than eight lines (audio settings added)
 const int LONG = 4;
 const int SETTING_INSET = 11;   // from the end of a pill to its text
 const int SETTING_EDGE = 4;     // the panel is this much larger than its lines
 
 void renderSettings() {
   const SettingsLayout &L = lineCount > LONG
-      ? (screen::shape() == screen::WIDE ? LONG_LIST_WIDE : LONG_LIST_BIG)
+      ? (screen::shape() == screen::WIDE
+             ? (lineCount > 8 ? LONG_LIST_WIDE_TIGHT : LONG_LIST_WIDE)
+             : LONG_LIST_BIG)
       : SETTINGS_LAYOUTS[screen::shape()];
   const int panelW = L.pillW + 2 * SETTING_EDGE, panelH = (lineCount - 1) * L.gap + L.pillH + 2 * SETTING_EDGE;
   gfx->fillRoundRect(screen::cx - panelW / 2, screen::h - L.up + L.pillH / 2 + SETTING_EDGE - panelH, panelW, panelH, L.pillH / 2 + SETTING_EDGE, C(0x0a0014));

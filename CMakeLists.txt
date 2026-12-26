@@ -261,6 +261,7 @@ add_executable(${PROJECT_NAME}
     src/app/app.cpp
     src/platform/mtz_input.cpp
     src/platform/mtz_system.cpp
+    src/platform/mtz_audio.cpp
     src/compat/arduino.cpp
     src/compat/arduino_gfx.cpp
     src/game/game_app.cpp
@@ -288,7 +289,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE lvgl)
 if(USE_DESKTOP)
     target_link_libraries(${PROJECT_NAME} PRIVATE SDL2::SDL2)
 else()
-    target_link_libraries(${PROJECT_NAME} PRIVATE ${PTHREAD_LIBRARY} ${M_LIBRARY})
+    target_link_libraries(${PROJECT_NAME} PRIVATE ${PTHREAD_LIBRARY} ${M_LIBRARY} ${CMAKE_DL_LIBS})
 endif()
 
 include(cmake/cm0-package.cmake)

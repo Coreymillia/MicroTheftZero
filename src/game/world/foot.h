@@ -3,6 +3,7 @@
 // another one. A stopped or parked car can be entered; moving drivers react
 // according to their personality.
 #include "hud.h"
+#include "platform/mtz_audio.h"
 
 namespace world {
 
@@ -112,6 +113,10 @@ void moveFoot(float dt, int turn, int move, int holdTurn = 0, int holdMove = 0) 
   foot.y += sinf(foot.h) * foot.v * dt;
   offFoot(foot.x, foot.y);
   foot.walked += fabsf(foot.v) * dt;
+  if (fabsf(foot.v) > 0.04f && foot.walked >= footStep) {
+    footStep = foot.walked + 0.28f;
+    mtz_audio::play(mtz_audio::Sfx::STEP);
+  }
   foot.dir = (uint8_t)((int)lroundf(foot.h / QUARTER_TURN) & 3);
   syncMeToFoot();
 }
@@ -266,6 +271,7 @@ void talkNearby() {
   if (!onFoot) return;
   Person *p = nearPerson();
   if (!p) return;
+  mtz_audio::play(mtz_audio::Sfx::TALK);
   if (isPolice(p->who)) say(pickLine(POLICE_LINES, sizeof POLICE_LINES / sizeof *POLICE_LINES));
   else if (p->ejected) say(pickLine(EJECTED_LINES, sizeof EJECTED_LINES / sizeof *EJECTED_LINES));
   else say(pickLine(TALK_LINES, sizeof TALK_LINES / sizeof *TALK_LINES));
@@ -278,6 +284,7 @@ void shoveNearby() {
   const float dx = p->x - foot.x, dy = p->y - foot.y;
   const float d = max(0.01f, hypotf(dx, dy));
   knock(*p, dx / d * 0.65f, dy / d * 0.65f);
+  mtz_audio::play(mtz_audio::Sfx::SHOVE);
   say(pickLine(SHOVE_LINES, sizeof SHOVE_LINES / sizeof *SHOVE_LINES));
   addStars(isPolice(p->who) ? 2 : 1);
   for (auto &o : people) {
@@ -383,6 +390,7 @@ void exitCar() {
   foot.who = FOOT_WHO;
   foot.dir = (uint8_t)((int)lroundf(foot.h / QUARTER_TURN) & 3);
   onFoot = true;
+  mtz_audio::play(mtz_audio::Sfx::DOOR);
   setCameraHeight(FOOT_CAMH);
   me.v = 0;
   boostLeft = 0;
@@ -410,6 +418,8 @@ void enterBody(int idx) {
   bodies[idx] = {};
   foot = {};
   onFoot = false;
+  footStep = 0;
+  mtz_audio::play(mtz_audio::Sfx::DOOR);
   driveOn = false;
   reversing = false;
   backHeldPrev = false;

@@ -7,6 +7,7 @@
 
 #include "gfxutil.h"
 #include "world/world.h"
+#include "platform/mtz_audio.h"
 
 namespace venues {
 
@@ -355,6 +356,7 @@ void updatePaint(float dt, int turn, int holdTurn, bool press) {
   else {
     world::coins -= 5;
     world::paintPlayerCar(paintSel);
+    mtz_audio::play(mtz_audio::Sfx::PAINT);
     paintMsg = "PAINTED!";
   }
 }
