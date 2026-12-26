@@ -114,7 +114,7 @@ void addTurn(char what) {   // through the intersection, then up to shortly befo
 // The speed that keeps a distance to whatever is ahead (traffic.h). `self` is
 // not set for the player's car. `by`: the car that is in the way.
 struct Body;
-float clearAhead(float x, float y, float c, float s, const Body *self, const Body **by);
+float clearAhead(float x, float y, float c, float s, const Body *self, const Body **by, bool ignorePlayer = false);
 
 void driveItself(float dt) {
   const float LOOK = 0.3f;

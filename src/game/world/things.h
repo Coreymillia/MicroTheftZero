@@ -163,6 +163,22 @@ void addRoadside() {   // what stands and lies around a point ahead of the camer
   }
 }
 
+// A small mark over a driver who has noticed the walker: one yellow bar for
+// nervous, two red bars for aggressive.
+void drawDriverMark(const Body *b, int sx, int base, int32_t k, int z8) {
+  if (!b || !onFoot || !b->alert || b->driver == POLITE) return;
+  const int high = max<int>(3, (k * 170 / 1000 + 128) >> 8);
+  const int y = base - high;
+  const uint8_t col = b->driver == AGGRESSIVE ? C_TAIL : C_YEL;
+  const int n = b->driver == AGGRESSIVE ? 2 : 1, w = n * 4 - 1;
+  rect(sx - w / 2 - 1, y - 1, sx + w / 2 + 2, y + 11, C_BLACK, z8);
+  for (int i = 0; i < n; i++) {
+    const int x = sx - w / 2 + i * 4;
+    rect(x, y, x + 2, y + 6, col, z8);
+    rect(x, y + 8, x + 2, y + 10, col, z8);
+  }
+}
+
 // A car that is not the player's. Far away it is a colored box.
 void drawOther(const Thing &t, int32_t k, int sx, int base, int z8) {
   const Body *b = t.kind == T_BODY ? &bodies[t.idx] : nullptr;
@@ -170,6 +186,7 @@ void drawOther(const Thing &t, int32_t k, int sx, int base, int z8) {
   const bool police = b && b->paint == COPCAR, siren = police && b->mode == CHASES;
   if (k >= 8500) {
     drawCar(t.wx, t.wy, t.c, t.s, paint, {b && b->mode == DRIVES && b->brake, police, siren});
+    drawDriverMark(b, sx, base, k, z8);
     return;
   }
   const int half = max<int>(1, k * 18 >> 16), top = base - (k * 26 >> 16) - 1;
@@ -178,6 +195,7 @@ void drawOther(const Thing &t, int32_t k, int sx, int base, int z8) {
     const bool left = blink();
     rect(left ? sx - half : sx, top - 2, left ? sx + 1 : sx + half + 1, top, left ? C_TAIL : C_SIREN, z8);
   }
+  drawDriverMark(b, sx, base, k, z8);
 }
 
 HOT void drawThing(const Thing &t) {

@@ -10,6 +10,8 @@ const int COPS = 5, COPCAR = 5;                    // police cars at the same ti
 const int COP0 = TRAFFIC + PUSHED, BODIES = COP0 + COPS;
 Body bodies[BODIES];
 const float CRUISE = 0.42f, CRUISE_TURN = 0.27f;   // cells per second
+const float CRUISE_FLEE = 0.54f, CRUISE_AGGRO = 0.50f;   // nervous escape, aggressive charge
+const float NERVOUS_NOTICE = 0.25f, NERVOUS_FLEE = 1.6f;
 
 Body *wake(const Roadside &r) {
   int slot = TRAFFIC;
@@ -54,10 +56,10 @@ struct Ahead {
 const int SIGHT = 717;             // in 1/1024 cell
 bool peopleAhead(Ahead &a);        // people.h
 
-float clearAhead(float x, float y, float c, float s, const Body *self, const Body **by) {
+float clearAhead(float x, float y, float c, float s, const Body *self, const Body **by, bool ignorePlayer) {
   Ahead a = {x, y, c, s, (int)(x * 1024), (int)(y * 1024), 9};
   for (auto &b : bodies) if (b.mode && nearTo(b, a.ix, a.iy, SIGHT) && &b != self && a.look(b.x, b.y) && by) *by = &b;
-  const bool playerNear = self && abs((int)(me.x * 1024) - a.ix) < SIGHT && abs((int)(me.y * 1024) - a.iy) < SIGHT;
+  const bool playerNear = !ignorePlayer && self && abs((int)(me.x * 1024) - a.ix) < SIGHT && abs((int)(me.y * 1024) - a.iy) < SIGHT;
   if (playerNear && a.look(me.x, me.y) && by) *by = nullptr;
   if (peopleAhead(a) && by) *by = nullptr;
   return a.allowed;
@@ -146,12 +148,45 @@ bool sirenNear(const Body &b) {
 void driveTraffic(Body &b, float dt) {
   Way w = wayOn(b, 0.2f);
   float limit = w.turning ? CRUISE_TURN : CRUISE;
+
+  // What the driver makes of the player walking on the road.
+  const bool threat = onFoot && onRoad(foot.x, foot.y);
+  if (threat) {
+    const float dx = foot.x - b.x, dy = foot.y - b.y;
+    const float dist = hypotf(dx, dy);
+    const float aheadF = dx * b.c + dy * b.s;
+    if (b.driver == POLITE) {
+      b.alert = dist < 0.9f;
+      if (dist < 0.50f) limit = 0.0f;   // stops next to a walker on the road
+    } else if (b.driver == NERVOUS) {
+      b.alert = dist < 1.1f;
+      if (b.flee > 0) {
+        b.flee -= dt;
+        if (!w.turning) limit = max(limit, CRUISE_FLEE);
+      }
+      if (dist < 0.55f) b.notice += dt;
+      else b.notice = max(0.0f, b.notice - dt * 2.0f);
+      if (b.flee <= 0 && b.notice > NERVOUS_NOTICE) {
+        b.flee = NERVOUS_FLEE;
+        b.notice = 0.0f;
+      }
+    } else {   // AGGRESSIVE
+      b.alert = dist < 1.4f;
+      if (dist < 1.1f && !w.turning && (aheadF > -0.05f || dist < 0.5f)) limit = max(limit, CRUISE_AGGRO);
+    }
+  } else {
+    b.alert = false;
+    b.notice = 0.0f;
+    b.flee = 0.0f;
+  }
+
   if (!w.turning && sirenNear(b)) {   // to the side for the police
     w.aimQ += 0.04f;
     limit = 0.22f;
   }
   const Body *other = nullptr;
-  const float ahead = clearAhead(b.x, b.y, b.c, b.s, &b, &other);
+  const bool ignorePlayer = onFoot && b.driver == AGGRESSIVE;
+  const float ahead = clearAhead(b.x, b.y, b.c, b.s, &b, &other, ignorePlayer);
   float want = min(limit, ahead);
   if (!b.go && w.a > -1.1f && w.a < -0.4f) {   // stops before the intersection until it is free
     if (w.a > -0.9f && mayCross(b)) b.go = true;
@@ -213,6 +248,8 @@ void rejoin(Body &b) {   // after a crash
   b.mode = DRIVES;
   b.v = b.vx = b.vy = 0;
   b.wait = 0;
+  b.notice = b.flee = 0;
+  b.alert = false;
   nextTurn(b);
 }
 
@@ -247,6 +284,8 @@ bool enter(Body &b, float nearest) {   // a new car somewhere around the player,
   b.ay = gy;
   b.v = CRUISE;
   b.paint = 1 + (rnd() >> 8) % 4;
+  const int trait = (rnd() >> 8) % 100;
+  b.driver = trait < 45 ? POLITE : trait < 80 ? NERVOUS : AGGRESSIVE;
   nextTurn(b);
   mark(b);
   return true;

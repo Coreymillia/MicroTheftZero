@@ -18,8 +18,9 @@ display/input/persistence layer.
 - **Street Mode:** a new ride entry that shares the free-city island. Step out
   of the car, walk around, and take any parked or stopped vehicle. Cars wait
   for forward to start and support braking and reverse; getting hit knocks you
-  down until you get up. Free City keeps its usual driving start, and `E` also
-  gets out there.
+  down until you get up. Traffic drivers react on foot: polite drivers stop,
+  nervous ones try to drive off, and aggressive ones will run you over. Free
+  City keeps its usual driving start, and `E` also gets out there.
 - **Full-width menus and overlays:** explicit WIDE layout entries for the intro,
   loading screen, main menu, how-to pages, settings, view panel, pause menus,
   end screens, and 2D/3D road cameras.

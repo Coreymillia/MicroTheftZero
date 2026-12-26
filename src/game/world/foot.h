@@ -1,7 +1,7 @@
 #pragma once
 // The player on foot: walking, getting run over, leaving a car and taking
-// another one. A stopped or parked car can be entered; a moving one is left
-// alone for now (the driver personalities come later).
+// another one. A stopped or parked car can be entered; moving drivers react
+// according to their personality.
 #include "hud.h"
 
 namespace world {

@@ -6,6 +6,8 @@
 namespace world {
 
 enum Mode : uint8_t { NONE, LOOSE, DRIVES, CRASHED, CHASES, PLAYER };
+// How a traffic driver reacts to the player on foot.
+enum Driver : uint8_t { POLITE, NERVOUS, AGGRESSIVE };
 struct Body {
   float x, y, h, c, s;       // place, heading and its cosine and sine
   float vx, vy, w;           // sliding and spinning after a hit
@@ -20,6 +22,9 @@ struct Body {
   float px, py, since;       // police: where it was a moment ago, to notice that it is stuck
   bool fromRoadside;         // a parked car that was woken up
   bool fromPlayer;           // the car the player got out of last, kept while walking
+  uint8_t driver;            // Driver: polite, nervous or aggressive
+  bool alert;                // has noticed the player on foot
+  float notice, flee;        // time noticing the player; time still running away
 };
 const float CR = 0.062f, COFF = 0.045f;   // radius of the circles, and how far each is from the middle
 

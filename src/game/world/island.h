@@ -95,5 +95,11 @@ inline bool wet(float x, float y) {
   return k == DEEP || (k == COAST && shoreAt(x, y) < DRY);
 }
 inline bool closed(float x, float y) { return solid(x, y) || wet(x, y); }
+inline bool onRoad(float x, float y) {
+  const int cx = (int)floorf(x), cy = (int)floorf(y), kind = cellAt(cx, cy);
+  const bool sx = kind <= STREET_NS, sy = kind < STREET_NS || kind == STREET_EW;
+  const bool rx = fabsf(x - cx - 0.5f) < 0.34f, ry = fabsf(y - cy - 0.5f) < 0.34f;
+  return sx && sy ? rx || ry : sx ? rx : sy && ry;
+}
 
 }  // namespace world

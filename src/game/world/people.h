@@ -25,12 +25,6 @@ Person people[WALKERS];
 inline bool isFast(int who) { return who == P_JOGGER || who == P_SKATER; }
 inline bool isPolice(int who) { return who == P_POLICE1 || who == P_POLICE2; }
 
-bool onRoad(float x, float y) {
-  const int cx = (int)floorf(x), cy = (int)floorf(y), kind = cellAt(cx, cy);
-  const bool sx = kind <= STREET_NS, sy = kind < STREET_NS || kind == STREET_EW;
-  const bool rx = fabsf(x - cx - 0.5f) < 0.34f, ry = fabsf(y - cy - 0.5f) < 0.34f;
-  return sx && sy ? rx || ry : sx ? rx : sy && ry;
-}
 bool peopleAhead(Ahead &a) {       // for traffic.h: people on the road
   bool found = false;
   for (auto &p : people) if (p.mood && nearTo(p, a.ix, a.iy, SIGHT) && onRoad(p.x, p.y) && a.look(p.x, p.y)) found = true;
