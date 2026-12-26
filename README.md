@@ -41,11 +41,16 @@ display/input/persistence layer.
 - **Performance:** city screens run at the original 30 FPS pace; the road game
   runs at 60 FPS; frozen paused-city frames are reused instead of re-rendering.
 - **Sound and radio:** synthesized sound effects (coins, crashes, boost,
-  footsteps, doors, shoves, hits, talk, paint, UI) and a looping radio tune,
-  with Sound and Radio toggles in Settings. Desktop uses SDL2 audio; the device
-  uses ALSA through `libasound` with graceful fallback when no device opens.
-  `R` toggles the radio off/on, and the radio alternates between a chill loop
-  and a faster upbeat loop.
+  footsteps, doors, shoves, hits, talk, paint, UI) and two looping radio
+  tunes (chill and upbeat), with Sound and Radio toggles in Settings. Desktop
+  uses SDL2 audio; the device uses ALSA through `libasound` with graceful
+  fallback when no device opens. Radio playback uses three streaming presets
+  (Rock, Rap, Country) started with the system `ffplay` player while in a car;
+  if a stream is unavailable it falls back to the built-in chill/upbeat loops.
+  `R` toggles the radio off/on (sound effects only), and `T` cycles the station
+  while driving. Volume and mute are adjusted in game with `Fn+A` (mute),
+  `Fn+S` (down), and `Fn+D` (up) and are remembered between runs; the desktop
+  emulator uses `0`, `-`, `=`, and `T` for the same controls.
 - **Persistent settings:** file-backed `Preferences` replacement under
   `$XDG_CONFIG_HOME/microtheft/` (or `~/.config/microtheft/`).
 
@@ -55,11 +60,13 @@ display/input/persistence layer.
 | --- | --- |
 | Drive / steer / change lanes | Left / Right arrows, A / D, or W / S |
 | Walk (Street Mode) | W / S or F / X to walk, A / D or Z / C to turn (arrow keys also work) |
-| Use / talk / enter or leave a vehicle | E |
+| Use / talk / enter, grab or leave a vehicle | E |
 | Shove (Street Mode) | Ctrl |
 | Boost (in the city) | Shift |
 | Map (free city) | M |
 | Toggle radio | R |
+| Cycle radio station | T |
+| Volume / mute (device) | Fn+A mute, Fn+S down, Fn+D up |
 | Select / pause / confirm | Enter or Space |
 | Back / resume / quit from main menu | Esc or Backspace |
 
@@ -67,13 +74,15 @@ Arrow/A-D/W-S keys repeat when held for menus, steering, and walking. Esc
 pauses during driving, backs out of menus and settings, resumes a paused
 city/road game, and quits only from the main menu or intro. On foot, press `E`
 next to a parked or stopped car to get in, a moving car to grab on, or near a
-pedestrian to talk; while driving, `E` gets out. In Street Mode on foot, `Ctrl` shoves a nearby
-pedestrian. On the
-CardputerZero keyboard the arrow keys are the Fn layer on `F/X/Z/C`; the game
-accepts `F/X/Z/C` directly without Fn as well. In Street Mode, a car stays
-stopped after you get in: press forward (`W`, `F`, or Up) to start driving and
-back (`S`, `X`, or Down) to brake to a stop. Press and hold back again while
-stopped to reverse; releasing back stops. Reverse has no auto throttle.
+pedestrian to talk; while driving, `E` gets out. In Street Mode on foot,
+`Ctrl` shoves a nearby pedestrian. On the CardputerZero keyboard the arrow keys
+are the Fn layer on `F/X/Z/C`; the game accepts `F/X/Z/C` directly without Fn
+as well. In Street Mode, a car stays stopped after you get in: press forward
+(`W`, `F`, or Up) to start driving and back (`S`, `X`, or Down) to brake to a
+stop. Press and hold back again while stopped to reverse; releasing back stops.
+Reverse has no auto throttle. A moving car can be grabbed from the side and
+held onto; the driver's personality decides whether you get in or get shaken
+off.
 
 ## Build
 
@@ -90,17 +99,19 @@ cmake --build build/cp0-cross --config Release
 cmake --build build/cp0-cross --config Release --target package
 ```
 
-The packaged artifact is written to `dist/`.
+The packaged artifact is written to `dist/` (current version: `0.2.1`,
+`MicroTheft_0.2.1_rev1_arm64.deb`).
 
 ## Source layout
 
 | Path | Purpose |
 | --- | --- |
-| `src/game/` | Ported game headers: rules, 2D/3D road views, native wide free city, menus, sprites |
+| `src/game/` | Ported game headers: rules, 2D/3D road views, native wide free city, menus, sprites, venue overlays (`venues.h`) |
 | `src/game/game_app.cpp` | The original sketch loop adapted to a cooperative CardputerZero tick |
 | `src/game/boards/cardputerzero.h` | Board hooks, main RGB565 canvas, city presentation, battery hook |
+| `src/game/world/` | Free-city engine: renderer, traffic, people, driver traits, foot mode, doors/venues (`doors.h`) |
 | `src/compat/` | Arduino, `Arduino_GFX`, `Preferences`, timing, and random shims |
-| `src/platform/` | Keyboard input, battery sysfs reader, shared screen/framebuffer |
+| `src/platform/` | Keyboard input, audio (`mtz_audio`), battery sysfs reader, shared screen/framebuffer |
 | `src/app/` | LVGL display/desktop emulator lifecycle |
 | `tools/make_icon.py` | Generates the 256x256 game icon |
 | `game-main/` | Original ESP32 Arduino project, kept unchanged for reference |
@@ -109,9 +120,11 @@ The packaged artifact is written to `dist/`.
 
 | | |
 | --- | --- |
-| ![](screenshot/microtheft-road3d.png) | ![](screenshot/microtheft-city.png) |
+| ![](screenshot/microtheft-street.png) | ![](screenshot/microtheft-city.png) |
+| ![](screenshot/microtheft-arcade.png) | ![](screenshot/microtheft-paint.png) |
+| ![](screenshot/microtheft-diner.png) | ![](screenshot/microtheft-road3d.png) |
 | ![](screenshot/microtheft-citymap.png) | ![](screenshot/microtheft-settings.png) |
-| ![](screenshot/microtheft-howto.png) | ![](screenshot/microtheft-view.png) |
+| ![](screenshot/microtheft-view.png) | ![](screenshot/microtheft-howto.png) |
 
 ## Credits and license
 

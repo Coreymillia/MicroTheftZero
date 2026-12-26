@@ -2,7 +2,7 @@
 
 namespace mtz_input {
 
-enum class Action { Left, Right, Up, Down, Press, Back, Use, Boost, Map, Shove, Radio };
+enum class Action { Left, Right, Up, Down, Press, Back, Use, Boost, Map, Shove, Radio, Mute, VolumeDown, VolumeUp, Station };
 
 void init();
 void shutdown();
@@ -23,5 +23,8 @@ bool take_boost();   // start a burst of speed
 bool take_map();     // open or close the city map
 bool take_shove();   // shove a pedestrian
 bool take_radio();   // toggle radio music
+int take_volume();   // -1 volume down, +1 volume up, 0 none
+bool take_mute();    // mute toggle
+bool take_station(); // cycle streaming radio station
 
 }  // namespace mtz_input

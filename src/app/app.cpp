@@ -3,6 +3,7 @@
 #include "game_app.h"
 #include "platform/mtz_input.h"
 #include "platform/mtz_audio.h"
+#include "platform/mtz_stream.h"
 #include "platform/mtz_video.h"
 
 #include <lvgl.h>
@@ -167,6 +168,18 @@ public:
                             case SDLK_r:
                                 action = mtz_input::Action::Radio;
                                 return true;
+                            case SDLK_0:
+                                action = mtz_input::Action::Mute;
+                                return true;
+                            case SDLK_MINUS:
+                                action = mtz_input::Action::VolumeDown;
+                                return true;
+                            case SDLK_EQUALS:
+                                action = mtz_input::Action::VolumeUp;
+                                return true;
+                            case SDLK_t:
+                                action = mtz_input::Action::Station;
+                                return true;
                             case SDLK_RETURN:
                             case SDLK_KP_ENTER:
                             case SDLK_SPACE:
@@ -285,6 +298,10 @@ std::vector<ScriptEvent> parse_script(const char* text) {
             else if (name == "map") events.push_back({frame, mtz_input::Action::Map});
             else if (name == "shove") events.push_back({frame, mtz_input::Action::Shove});
             else if (name == "radio") events.push_back({frame, mtz_input::Action::Radio});
+            else if (name == "mute") events.push_back({frame, mtz_input::Action::Mute});
+            else if (name == "voldown") events.push_back({frame, mtz_input::Action::VolumeDown});
+            else if (name == "volup") events.push_back({frame, mtz_input::Action::VolumeUp});
+            else if (name == "station") events.push_back({frame, mtz_input::Action::Station});
             else if (name == "press") events.push_back({frame, mtz_input::Action::Press});
             else if (name == "back") events.push_back({frame, mtz_input::Action::Back});
         }
@@ -366,6 +383,7 @@ int Application::run() {
         }
     }
 
+    mtz_stream::stop();
     mtz_audio::shutdown();
 
 #if USE_DESKTOP

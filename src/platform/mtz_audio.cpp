@@ -229,6 +229,8 @@ std::atomic<bool> soundOn{true};
 std::atomic<bool> radioOn{true};
 std::atomic<bool> radioActive{false};
 std::atomic<bool> sirenActive{false};
+std::atomic<int> volumePercent{70};
+std::atomic<bool> mutedFlag{false};
 std::atomic<bool> quitting{false};
 std::thread worker;
 bool initialized = false;
@@ -286,8 +288,9 @@ void mixBlock(int16_t *out) {
             if (++sirenPos >= sirenBuf.size()) sirenPos = 0;
         }
     }
+    const float master = mutedFlag.load() ? 0.0f : static_cast<float>(volumePercent.load()) / 100.0f;
     for (int i = 0; i < kBlock; i++) {
-        float v = mono[i];
+        float v = mono[i] * master;
         if (v > 1.0f) v = 1.0f;
         if (v < -1.0f) v = -1.0f;
         const int16_t s = static_cast<int16_t>(v * 32767.0f);
@@ -427,5 +430,14 @@ void set_sound(bool on) {
 void set_radio(bool on) { radioOn.store(on); }
 void set_radio_active(bool active) { radioActive.store(active); }
 void set_siren_active(bool active) { sirenActive.store(active); }
+
+void set_volume(int percent) {
+    if (percent < 0) percent = 0;
+    if (percent > 100) percent = 100;
+    volumePercent.store(percent);
+}
+int volume() { return volumePercent.load(); }
+void set_muted(bool muted) { mutedFlag.store(muted); }
+bool muted() { return mutedFlag.load(); }
 
 }  // namespace mtz_audio

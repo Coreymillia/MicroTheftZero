@@ -1,21 +1,25 @@
 {
   "app_name": "Micro Theft",
   "package_name": "microtheft",
-  "version": "0.2.0",
-  "description": "Tiny open-city driving game for CardputerZero",
+  "version": "0.2.1",
+  "description": "Tiny open-city driving and street-life game for CardputerZero",
   "store": {
-    "summary": "Drive a tiny open city and 3D road on CardputerZero",
-    "description": "Micro Theft is a tiny open-city driving game converted from ESP32 to CardputerZero. Explore a free city rendered natively at 320x170 with streets, traffic, police, wanted stars, and coins, or play the three-lane road in chase-camera 3D and top-down 2D views. Includes day/night and weather settings, how-to-play pages, menus, persistent settings, battery status, and keyboard controls.",
+    "summary": "Drive, walk, and explore a tiny open city on CardputerZero",
+    "description": "Micro Theft is a tiny open-city driving and street-life game converted from ESP32 to CardputerZero. Explore a free city rendered natively at 320x170 with streets, traffic, police, wanted stars, and coins, or play the three-lane road in chase-camera 3D and top-down 2D views. Street Mode adds walking, vehicle swapping, driver personalities, moving-car grabs, pedestrian chats and shoves, health, a diner, paint shop, safe house, impound lot, and an arcade with Tetris vs CPU. Includes synthesized sound effects, local music loops, and streaming radio presets (Rock, Rap, and Country) with station cycling, plus day/night and weather settings, persistent settings, battery status, and keyboard controls.",
     "categories": [
       "Games"
     ],
     "screenshots": [
-      "screenshot/microtheft-road3d.png",
+      "screenshot/microtheft-street.png",
       "screenshot/microtheft-city.png",
+      "screenshot/microtheft-road3d.png",
+      "screenshot/microtheft-arcade.png",
+      "screenshot/microtheft-paint.png",
+      "screenshot/microtheft-diner.png",
       "screenshot/microtheft-citymap.png",
       "screenshot/microtheft-settings.png",
-      "screenshot/microtheft-howto.png",
-      "screenshot/microtheft-view.png"
+      "screenshot/microtheft-view.png",
+      "screenshot/microtheft-howto.png"
     ],
     "icon": "assets/images/microtheft.png",
     "license": "MIT",
@@ -29,7 +33,7 @@
       "camera": false,
       "microphone": false,
       "imu": false,
-      "network": false,
+      "network": true,
       "additional_hardware": false,
       "background_service": false,
       "external_display": false

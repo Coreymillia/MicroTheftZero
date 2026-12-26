@@ -23,5 +23,9 @@ void set_sound(bool on);
 void set_radio(bool on);
 void set_radio_active(bool active);
 void set_siren_active(bool active);
+void set_volume(int percent);
+int volume();
+void set_muted(bool muted);
+bool muted();
 
 }  // namespace mtz_audio

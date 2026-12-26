@@ -22,6 +22,7 @@
 #endif
 #include "platform/mtz_input.h"
 #include "platform/mtz_audio.h"
+#include "platform/mtz_stream.h"
 
 Arduino_GFX *gfx = board::canvas;
 
@@ -40,6 +41,22 @@ bool howCity = false;
 bool quitRequested = false;
 bool cityNeedsRender = true;
 bool mapFromCity = false;
+char volumeToast[48];
+float volumeToastT = 0;
+
+struct RadioStation {
+    const char *label;
+    const char *name;
+    const char *url;
+};
+const RadioStation STATIONS[3] = {
+    {"ROCK", "RADIO PARADISE ROCK", "https://stream.radioparadise.com/rock-128"},
+    {"RAP", "RPR1 HIP HOP", "https://streams.rpr1.de/rpr-hiphop-128-mp3"},
+    {"COUNTRY", "181.FM KICKIN COUNTRY", "https://listen.181fm.com/181-kickincountry_128k.mp3"},
+};
+int radioStation = 0;
+float streamRetry = 0;
+bool streamLostNotified = false;
 
 constexpr int kMainW = SCREEN_W;
 constexpr int kMainH = SCREEN_H;
@@ -128,6 +145,38 @@ void drawSpeech() {
     gfx->setTextColor(C(0xffffff));
     gfx->setCursor(screen::cx - tw / 2, y + 3);
     gfx->print(msg);
+}
+
+void showToast(const char *text) {
+    snprintf(volumeToast, sizeof volumeToast, "%s", text);
+    volumeToastT = 1.4f;
+}
+
+void showVolumeToast() {
+    char buf[24];
+    if (mtz_audio::muted()) showToast("MUTED");
+    else {
+        snprintf(buf, sizeof buf, "VOLUME %d%%", mtz_audio::volume());
+        showToast(buf);
+    }
+}
+
+void showStationToast() {
+    char buf[48];
+    snprintf(buf, sizeof buf, "%s - %s", STATIONS[radioStation].label, STATIONS[radioStation].name);
+    showToast(buf);
+}
+
+void drawVolumeToast() {
+    if (volumeToastT <= 0) return;
+    gfx->setTextSize(1);
+    const int w = (int)strlen(volumeToast) * 6 + 10;
+    const int x = screen::cx - w / 2, y = 36;
+    gfx->fillRoundRect(x, y, w, 12, 6, C(0x0a0014));
+    gfx->drawRoundRect(x, y, w, 12, 6, C(0xff3ea5));
+    gfx->setTextColor(C(0xffffff));
+    gfx->setCursor(x + 5, y + 3);
+    gfx->print(volumeToast);
 }
 
 void drawHealth() {
@@ -228,6 +277,38 @@ void useCityAction() {}
 void useShoveAction() {}
 void drawCityPrompt() {}
 void drawSpeech() {}
+void showToast(const char *text) {
+    snprintf(volumeToast, sizeof volumeToast, "%s", text);
+    volumeToastT = 1.4f;
+}
+
+void showVolumeToast() {
+    char buf[24];
+    if (mtz_audio::muted()) showToast("MUTED");
+    else {
+        snprintf(buf, sizeof buf, "VOLUME %d%%", mtz_audio::volume());
+        showToast(buf);
+    }
+}
+
+void showStationToast() {
+    char buf[48];
+    snprintf(buf, sizeof buf, "%s - %s", STATIONS[radioStation].label, STATIONS[radioStation].name);
+    showToast(buf);
+}
+
+void drawVolumeToast() {
+    if (volumeToastT <= 0) return;
+    gfx->setTextSize(1);
+    const int w = (int)strlen(volumeToast) * 6 + 10;
+    const int x = screen::cx - w / 2, y = 36;
+    gfx->fillRoundRect(x, y, w, 12, 6, C(0x0a0014));
+    gfx->drawRoundRect(x, y, w, 12, 6, C(0xff3ea5));
+    gfx->setTextColor(C(0xffffff));
+    gfx->setCursor(x + 5, y + 3);
+    gfx->print(volumeToast);
+}
+
 void drawHealth() {}
 void drawOut() {}
 void drawBoostMeter() {}
@@ -401,6 +482,9 @@ void game_setup() {
     prefs.begin("mtesp32", false);
     city::place = min<int>(prefs.getUChar("place", PLACE_DEFAULT), city::PLACES - 1);
     loadSettings();
+    mtz_audio::set_volume(prefs.getUChar("vol", 70));
+    mtz_audio::set_muted(prefs.getBool("mute", false));
+    radioStation = min<int>(prefs.getUChar("station", 0), 2);
     mtz_audio::init();
     intro::init();
     view3d::init();
@@ -444,6 +528,9 @@ void game_loop() {
     bool use = mtz_input::take_use();
     bool shove = mtz_input::take_shove();
     bool radioKey = mtz_input::take_radio();
+    int volKey = mtz_input::take_volume();
+    bool muteKey = mtz_input::take_mute();
+    bool stationKey = mtz_input::take_station();
     bool press = board::takePress();
     bool back = mtz_input::take_back();
     uint32_t ms = millis();
@@ -452,12 +539,44 @@ void game_loop() {
     if (radioKey) {
         world::radioOn = world::radioOn ? 0 : 1;
         applySettings();
+        mtz_stream::stop();
+        streamRetry = 0;
+        streamLostNotified = false;
         mtz_audio::play(mtz_audio::Sfx::SELECT);
         world::say(world::radioOn ? "RADIO ON" : "RADIO OFF", 1.4f);
     }
 #else
     (void)radioKey;
 #endif
+    if (stationKey) {
+        radioStation = (radioStation + 1) % 3;
+        prefs.putUChar("station", radioStation);
+        mtz_stream::stop();
+        streamRetry = 0;
+        streamLostNotified = false;
+        showStationToast();
+        mtz_audio::play(mtz_audio::Sfx::SELECT);
+    }
+    if (muteKey) {
+        mtz_audio::set_muted(!mtz_audio::muted());
+        mtz_stream::set_muted(mtz_audio::muted());
+        prefs.putBool("mute", mtz_audio::muted());
+        showVolumeToast();
+        mtz_audio::play(mtz_audio::Sfx::SELECT);
+    }
+    if (volKey != 0) {
+        if (mtz_audio::muted()) {
+            mtz_audio::set_muted(false);
+            prefs.putBool("mute", false);
+        }
+        const int steps = volKey > 0 ? volKey : -volKey;
+        mtz_audio::set_volume(mtz_audio::volume() + (volKey > 0 ? 10 : -10) * steps);
+        mtz_stream::set_muted(mtz_audio::muted());
+        mtz_stream::set_volume(mtz_audio::volume());
+        prefs.putUChar("vol", mtz_audio::volume());
+        showVolumeToast();
+        mtz_audio::play(mtz_audio::Sfx::SELECT);
+    }
 
     if (back) {
         switch (mode) {
@@ -681,14 +800,53 @@ void game_loop() {
 #endif
             break;
     }
-    const bool radioNow = !paused && (mode == Mode::City || mode == Mode::Play || mode == Mode::Siren ||
-                                      mode == Mode::Caught || mode == Mode::Wanted);
-    mtz_audio::set_radio_active(radioNow);
+    bool inCar = true;
+#if HAS_WORLD
+    if (mode == Mode::City) inCar = !world::onFoot;
+    const bool stationOn = world::radioOn != 0;
+#else
+    const bool stationOn = true;
+#endif
+    const bool radioNow = !paused && inCar &&
+                          (mode == Mode::City || mode == Mode::Play || mode == Mode::Siren ||
+                           mode == Mode::Caught || mode == Mode::Wanted);
+    const bool prevStreamPlaying = mtz_stream::playing();
+    mtz_stream::poll();
+    if (prevStreamPlaying && !mtz_stream::playing()) {
+        streamRetry = 5.0f;
+        if (!streamLostNotified) {
+            showToast("STREAM OFFLINE");
+            streamLostNotified = true;
+        }
+    }
+    if (!radioNow || !stationOn) {
+        if (mtz_stream::playing()) mtz_stream::stop();
+        streamRetry = 0;
+        streamLostNotified = false;
+    } else if (!mtz_stream::playing()) {
+        if (streamRetry > 0) {
+            streamRetry -= dt;
+        } else if (mtz_stream::play(STATIONS[radioStation].url, mtz_audio::volume())) {
+            mtz_stream::set_muted(mtz_audio::muted());
+            streamLostNotified = false;
+        } else {
+            streamRetry = 5.0f;
+            if (!streamLostNotified) {
+                showToast("STREAM OFFLINE");
+                streamLostNotified = true;
+            }
+        }
+    }
+    mtz_audio::set_radio_active(radioNow && stationOn && !mtz_stream::playing());
 #if HAS_WORLD
     mtz_audio::set_siren_active(mode == Mode::City && world::stars > 0);
 #else
     mtz_audio::set_siren_active(false);
 #endif
+    if (volumeToastT > 0) {
+        volumeToastT -= dt;
+        drawVolumeToast();
+    }
     if (SHOW_FPS) drawFps();
     board::show();
 }
