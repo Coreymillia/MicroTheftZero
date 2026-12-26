@@ -121,6 +121,23 @@ void moveFoot(float dt, int turn, int move, int holdTurn = 0, int holdMove = 0) 
   syncMeToFoot();
 }
 
+// A car hit costs one health; at zero the player wakes at the safe house.
+void hurtPlayer(int n) {
+  if (outFor > 0) return;
+  health = max(0, health - n);
+  if (health > 0) return;
+  health = MAX_HEALTH;
+  outFor = 2.5f;
+  coins /= 2;
+  stars = copHits = 0;
+  starLeft = starNew = 0;
+  held = 0;
+  boostLeft = 0;
+  boostCool = 0;
+  driveOn = false;
+  reversing = false;
+}
+
 // Cars and roadside cars against the walker: stationary ones block, moving
 // ones knock the walker down. Called after the cars have moved.
 void collideFoot(float dt) {
@@ -135,6 +152,7 @@ void collideFoot(float dt) {
     const float speed = hypotf(bvx, bvy);
     if (!foot.down && foot.safe <= 0 && speed > 0.12f) {
       knockFoot(bvx, bvy);
+      hurtPlayer(1);
       if (b.mode == CHASES && speed >= WORLD_COP_HIT_SPEED) policeHit();
       b.v *= 0.7f;
       b.vx *= 0.6f;
@@ -451,6 +469,54 @@ void useVehicle() {
   }
   if (t.roadside) enterRoadside(t.cx, t.cy, t.k);
   else enterBody(t.index);
+}
+
+// Put the walker at the safe-house door (or the starting corner).
+void moveFootToSafeHouse() {
+  float x = 28.43f, y = 43.4f;
+  for (int i = 0; i < venueCount; i++)
+    if (venues[i].kind == V_SAFE) { x = venues[i].x; y = venues[i].y; break; }
+  foot = {};
+  foot.x = x;
+  foot.y = y;
+  foot.h = -QUARTER_TURN;
+  foot.who = FOOT_WHO;
+  foot.dir = (uint8_t)((int)lroundf(foot.h / QUARTER_TURN) & 3);
+  foot.safe = 1.5f;
+  onFoot = true;
+  setCameraHeight(FOOT_CAMH);
+  me.v = 0;
+  driveOn = false;
+  reversing = false;
+  backHeldPrev = false;
+  boostLeft = 0;
+  toTurn = 0;
+  footStep = 0;
+  me.camH = foot.h;
+  footCamDist = FOOT_CAMDIST;
+  syncMeToFoot();
+  moveCamera(1.0f);
+}
+
+void wakeFromHit() {
+  outFor = 0;
+  health = MAX_HEALTH;
+  moveFootToSafeHouse();
+  say("BACK ON YOUR FEET.", 2.0f);
+}
+
+// Caught while driving: the car goes to the impound lot and the player wakes at
+// the safe house on foot.
+void impoundPlayerCar() {
+  if (!onFoot) {
+    impoundedPaint = mePaint;
+    carImpounded = true;
+    exitCar();
+    for (auto &b : bodies)
+      if (b.mode && b.fromPlayer) b = {};
+  }
+  moveFootToSafeHouse();
+  say("CAR IMPOUNDED.", 2.4f);
 }
 
 void startOnFoot() {

@@ -181,7 +181,16 @@ void drawDoorSign(const Thing &t, int32_t k, int sx, int base, int z8) {
     rect(x0, y0, x0 + third, base, C_PINK, z8);
     rect(x0 + third, y0, x0 + 2 * third, base, C_BLUE, z8);
     rect(x0 + 2 * third, y0, x0 + ww, base, C_YEL, z8);
-  } else {
+  } else if (t.idx == V_DINER) {
+    rect(x0, y0, x0 + ww, base, C_YEL, z8);
+    rect(x0, y0, x0 + ww, y0 + max<int>(2, hh / 3), C_TAIL, z8);
+    rect(x0 + ww / 4, y0 + hh / 2, x0 + ww * 3 / 4, base - 1, C_WHITE, z8);
+  } else if (t.idx == V_IMPOUND) {
+    rect(x0, y0, x0 + ww, base, C_BLUE, z8);
+    rect(x0 + 1, y0 + hh / 2, x0 + ww - 1, y0 + hh * 3 / 4, C_WHITE, z8);
+    rect(x0 + 1, y0 + hh * 3 / 4, x0 + 2, base, C_BLACK, z8);
+    rect(x0 + ww - 2, y0 + hh * 3 / 4, x0 + ww - 1, base, C_BLACK, z8);
+  } else if (t.idx == V_SAFE) {
     rect(x0, y0, x0 + ww, base, C_WHITE, z8);
     rect(x0, y0, x0 + ww, y0 + max<int>(2, hh / 3), C_MINT, z8);
     rect(x0 + ww / 2 - 1, y0 + hh / 2, x0 + ww / 2 + 1, base, C_GLASS, z8);

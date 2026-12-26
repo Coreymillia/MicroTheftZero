@@ -25,7 +25,10 @@ display/input/persistence layer.
   `E` also gets out there.
 - **Venue doorways:** marked signs near the start open simple venue overlays on
   foot: an arcade with Tetris vs CPU, a paint shop (5 coins per color change),
-  and a safe house that clears wanted stars and refills boost.
+  a diner (3 coins restores health), a safe house that clears wanted stars and
+  refills boost, and an impound lot to reclaim a car taken when caught while
+  driving. Street Mode has 5 health pips; being run over costs one, and at zero
+  you wake at the safe house after losing half your coins.
 - **Full-width menus and overlays:** explicit WIDE layout entries for the intro,
   loading screen, main menu, how-to pages, settings, view panel, pause menus,
   end screens, and 2D/3D road cameras.
@@ -39,6 +42,8 @@ display/input/persistence layer.
   footsteps, doors, shoves, hits, talk, paint, UI) and a looping radio tune,
   with Sound and Radio toggles in Settings. Desktop uses SDL2 audio; the device
   uses ALSA through `libasound` with graceful fallback when no device opens.
+  `R` toggles the radio off/on, and the radio alternates between a chill loop
+  and a faster upbeat loop.
 - **Persistent settings:** file-backed `Preferences` replacement under
   `$XDG_CONFIG_HOME/microtheft/` (or `~/.config/microtheft/`).
 
@@ -52,6 +57,7 @@ display/input/persistence layer.
 | Shove (Street Mode) | Ctrl |
 | Boost (in the city) | Shift |
 | Map (free city) | M |
+| Toggle radio | R |
 | Select / pause / confirm | Enter or Space |
 | Back / resume / quit from main menu | Esc or Backspace |
 

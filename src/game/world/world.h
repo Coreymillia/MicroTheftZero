@@ -16,6 +16,10 @@ void reset() {          // a new game
   foot = {};
   manualDrive = false;
   driveOn = false;
+  health = MAX_HEALTH;
+  outFor = 0;
+  carImpounded = false;
+  impoundedPaint = 0;
   speechText = nullptr;
   speechLeft = 0;
   reversing = false;
@@ -50,7 +54,17 @@ void update(float dt, int clicks = 0, int turn = 0, int move = 0, int holdTurn =
   if (caughtFor > 0) {  // everything stands still, only the message and the sky move
     me.v = 0;
     moveSky(dt, rnd());
-    if ((caughtFor -= dt) <= 0) letGo();
+    if ((caughtFor -= dt) <= 0) {
+      const bool wasDriving = !onFoot;
+      letGo();
+      if (wasDriving) impoundPlayerCar();
+    }
+    return;
+  }
+  if (outFor > 0) {     // knocked out by a car: wake up at the safe house
+    me.v = 0;
+    moveSky(dt, rnd());
+    if ((outFor -= dt) <= 0) wakeFromHit();
     return;
   }
   if (boostLeft > 0) boostLeft = max(0.0f, boostLeft - dt);

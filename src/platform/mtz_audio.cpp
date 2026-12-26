@@ -116,7 +116,7 @@ void buildSfx(Buf &out, Sfx id) {
     }
 }
 
-Buf buildRadio() {
+Buf buildRadioChill() {
     const int noteLen = kRate / 4;   // 0.25 s, eighth notes at 120 BPM
     const int notesPerBar = 8, bars = 4;
     Buf b(static_cast<size_t>(noteLen * notesPerBar * bars), 0);
@@ -157,6 +157,48 @@ Buf buildRadio() {
     return b;
 }
 
+// Faster, brighter 150 BPM tune for the radio's second track.
+Buf buildRadioUpbeat() {
+    const int noteLen = kRate / 5;   // 0.20 s, eighth notes at 150 BPM
+    const int notesPerBar = 8, bars = 4;
+    Buf b(static_cast<size_t>(noteLen * notesPerBar * bars), 0);
+    static const float CHORDS[4][4] = {
+        {130.81f, 164.81f, 196.00f, 261.63f},
+        {174.61f, 220.00f, 261.63f, 349.23f},
+        {196.00f, 246.94f, 293.66f, 392.00f},
+        {130.81f, 164.81f, 196.00f, 261.63f},
+    };
+    static const int SEQ[8] = {0, 2, 1, 3, 2, 3, 1, 2};
+    for (int bar = 0; bar < bars; bar++) {
+        const float *chord = CHORDS[bar];
+        for (int n = 0; n < notesPerBar; n++) {
+            const int off = (bar * notesPerBar + n) * noteLen;
+            const float arp = chord[SEQ[n]] * 4.0f;
+            const float bass = chord[0];
+            double ap = 0.0, bp = 0.0;
+            uint32_t noise = static_cast<uint32_t>(bar * 53 + n * 29 + 7);
+            for (int i = 0; i < noteLen; i++) {
+                const float t = static_cast<float>(i) / static_cast<float>(noteLen);
+                const float env = std::min(1.0f, i / (0.003f * kRate)) * (1.0f - t * 0.55f);
+                ap += arp / kRate;
+                bp += bass / kRate;
+                const float a = (ap - std::floor(ap)) < 0.5 ? 1.0f : -0.6f;
+                const float bs = (bp - std::floor(bp)) < 0.5 ? 1.0f : -1.0f;
+                float v = a * env * 0.17f + bs * (n % 4 == 0 ? 0.22f : 0.13f) * (1.0f - t * 0.35f);
+                if (n % 2 == 0) {
+                    noise ^= noise << 13;
+                    noise ^= noise >> 17;
+                    noise ^= noise << 5;
+                    const float nz = static_cast<float>(static_cast<int32_t>(noise)) / 2147483648.0f;
+                    v += nz * (i < 220 ? (1.0f - i / 220.0f) : 0.0f) * 0.09f;
+                }
+                addTo(b, off + i, v);
+            }
+        }
+    }
+    return b;
+}
+
 Buf buildSiren() {
     Buf b(static_cast<size_t>(kRate * 2), 0);
     double phase = 0.0;
@@ -176,9 +218,10 @@ struct Voice {
 };
 
 Buf soundBufs[static_cast<int>(Sfx::COUNT)];
-Buf radioBuf, sirenBuf;
+Buf radioBufs[2], sirenBuf;
 Voice voices[kVoices];
 int nextVoice = 0;
+int radioTrack = 0;
 size_t radioPos = 0, sirenPos = 0;
 
 std::mutex voiceMutex;
@@ -225,10 +268,16 @@ void mixBlock(int16_t *out) {
             if (v.pos >= b.size()) v.sfx = -1;
         }
     }
-    if (radioOn.load() && radioActive.load() && !radioBuf.empty()) {
+    if (radioOn.load() && radioActive.load()) {
         for (int i = 0; i < kBlock; i++) {
-            mono[i] += (static_cast<float>(radioBuf[radioPos]) / 32768.0f) * kRadioGain;
-            if (++radioPos >= radioBuf.size()) radioPos = 0;
+            Buf &rb = radioBufs[radioTrack];
+            if (radioPos >= rb.size()) {
+                radioTrack ^= 1;
+                radioPos = 0;
+                continue;
+            }
+            mono[i] += (static_cast<float>(rb[radioPos]) / 32768.0f) * kRadioGain;
+            radioPos++;
         }
     }
     if (sirenActive.load() && !sirenBuf.empty()) {
@@ -326,7 +375,8 @@ void workerLoop() {
 void buildBuffers() {
     for (int i = 0; i < static_cast<int>(Sfx::COUNT); i++)
         buildSfx(soundBufs[i], static_cast<Sfx>(i));
-    radioBuf = buildRadio();
+    radioBufs[0] = buildRadioChill();
+    radioBufs[1] = buildRadioUpbeat();
     sirenBuf = buildSiren();
 }
 

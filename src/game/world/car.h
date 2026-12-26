@@ -18,6 +18,9 @@ bool driveOn = false;         // manual drive: forward was pressed and back has 
 bool reversing = false;       // manual drive: backing up while back is held
 bool backHeldPrev = false;    // back was held last frame, to tell a new press from braking
 float footStep = 0;           // walked distance at which the next step sounds
+const int MAX_HEALTH = 5;     // hearts shown in Street Mode
+int health = MAX_HEALTH;      // run over by a car this often = knocked out
+float outFor = 0;             // seconds still knocked out, then wake at the safe house
 P2 good = {0, 0};             // the last place outside of all houses
 bool braking = false;
 

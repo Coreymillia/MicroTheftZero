@@ -7,7 +7,7 @@
 
 namespace world {
 
-enum VenueKind : uint8_t { V_ARCADE, V_PAINT, V_SAFE, V_COUNT };
+enum VenueKind : uint8_t { V_ARCADE, V_PAINT, V_SAFE, V_DINER, V_IMPOUND, V_COUNT };
 
 struct VenueSpot {
   float x, y;                  // where the player stands to use the door
@@ -15,14 +15,14 @@ struct VenueSpot {
   uint8_t kind;
 };
 
-const int MAX_VENUES = 3;
+const int MAX_VENUES = 5;
 VenueSpot venues[MAX_VENUES];
 int venueCount = 0;
 
 void placeVenues() {
   venueCount = 0;
   VenueSpot best[MAX_VENUES] = {};
-  float bestD[MAX_VENUES] = {1e9f, 1e9f, 1e9f};
+  float bestD[MAX_VENUES] = {1e9f, 1e9f, 1e9f, 1e9f, 1e9f};
   const float startX = 28.5f, startY = 43.5f;
   for (int cy = 34; cy <= 52; cy++) for (int cx = 20; cx <= 36; cx++) {
     if (!houseAt(cx, cy)) continue;
@@ -62,7 +62,60 @@ int venueAtDoorKind() {
 }
 
 inline const char *venuePrompt(int kind) {
-  return kind == V_ARCADE ? "E ENTER ARCADE" : kind == V_PAINT ? "E ENTER PAINT SHOP" : "E ENTER SAFE HOUSE";
+  switch (kind) {
+    case V_ARCADE: return "E ENTER ARCADE";
+    case V_PAINT: return "E ENTER PAINT SHOP";
+    case V_SAFE: return "E ENTER SAFE HOUSE";
+    case V_DINER: return "E ENTER DINER";
+    default: return "E ENTER IMPOUND";
+  }
+}
+
+// The player's car is held by the police when caught while driving.
+bool carImpounded = false;
+uint8_t impoundedPaint = 0;
+
+// A parked body in one of the pushed/parked slots, used when releasing an
+// impounded car back onto the street.
+Body *placeParkedBody(float x, float y, float h, uint8_t paint) {
+  int slot = TRAFFIC;
+  float far = -1;
+  for (int i = TRAFFIC; i < TRAFFIC + PUSHED; i++) {
+    bodies[i].fromPlayer = false;
+    const float d = bodies[i].mode ? fabsf(bodies[i].x - x) + fabsf(bodies[i].y - y) : 1e9f;
+    if (d > far) { far = d; slot = i; }
+  }
+  if (bodies[slot].mode && bodies[slot].fromRoadside) setBit(taken, bodies[slot].key, false);
+  Body &b = bodies[slot];
+  b = {};
+  b.mode = LOOSE;
+  b.x = x;
+  b.y = y;
+  b.h = wrapAngle(h);
+  b.c = cosf(b.h);
+  b.s = sinf(b.h);
+  b.paint = paint;
+  b.fromPlayer = true;
+  mark(b);
+  return &b;
+}
+
+bool releaseImpoundedCar() {
+  if (!carImpounded) return false;
+  float x = 28.5f, y = 43.4f, h = -QUARTER_TURN;
+  for (int i = 0; i < venueCount; i++) {
+    const VenueSpot &v = venues[i];
+    if (v.kind != V_IMPOUND) continue;
+    if (v.side == 0) { x = v.cx - 0.5f; y = v.cy + 0.5f; h = -QUARTER_TURN; }
+    else if (v.side == 1) { x = v.cx + 1.5f; y = v.cy + 0.5f; h = -QUARTER_TURN; }
+    else if (v.side == 2) { x = v.cx + 0.5f; y = v.cy - 0.5f; h = 0; }
+    else { x = v.cx + 0.5f; y = v.cy + 1.5f; h = 0; }
+    break;
+  }
+  placeParkedBody(x, y, h, impoundedPaint);
+  mePaint = impoundedPaint;
+  carImpounded = false;
+  return true;
 }
 
 // Paint the car the player last left, and remember the color for the next one.

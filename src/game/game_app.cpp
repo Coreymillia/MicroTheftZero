@@ -93,6 +93,7 @@ void useCityAction() { world::useVehicle(); }
 void useShoveAction() { world::shoveNearby(); }
 
 void drawCityPrompt() {
+    if (world::outFor > 0) return;
     const char *msg = nullptr;
     if (world::onFoot) {
         const int venue = world::venueAtDoorKind();
@@ -125,6 +126,32 @@ void drawSpeech() {
     gfx->setTextColor(C(0xffffff));
     gfx->setCursor(screen::cx - tw / 2, y + 3);
     gfx->print(msg);
+}
+
+void drawHealth() {
+    if (ride != STREET_MODE && world::health >= world::MAX_HEALTH) return;
+    const int pipW = 6, gap = 2, x = 5, y = 22;
+    const int w = world::MAX_HEALTH * (pipW + gap) - gap;
+    gfx->fillRoundRect(x - 2, y - 2, w + 4, pipW + 4, 5, C(0x0a0014));
+    for (int i = 0; i < world::MAX_HEALTH; i++)
+        gfx->fillRect(x + i * (pipW + gap), y, pipW, pipW, i < world::health ? C(0x50ff90) : C(0x2a1240));
+}
+
+void drawOut() {
+    if (world::outFor <= 0) return;
+    const int x = 54, y = 58, w = 212, h = 46;
+    gfx->fillRoundRect(x, y, w, h, 8, C(0x0a0014));
+    gfx->drawRoundRect(x, y, w, h, 8, C(0xff3ea5));
+    gfx->setTextSize(2);
+    const char *title = "KNOCKED OUT!";
+    gfx->setTextColor(C(0xffffff));
+    gfx->setCursor(screen::cx - (int)strlen(title) * 6, y + 8);
+    gfx->print(title);
+    gfx->setTextSize(1);
+    const char *sub = "WAKING UP AT THE SAFE HOUSE";
+    gfx->setTextColor(C(0xffb8e0));
+    gfx->setCursor(screen::cx - (int)strlen(sub) * 3, y + 30);
+    gfx->print(sub);
 }
 
 void drawBoostMeter() {
@@ -199,6 +226,8 @@ void useCityAction() {}
 void useShoveAction() {}
 void drawCityPrompt() {}
 void drawSpeech() {}
+void drawHealth() {}
+void drawOut() {}
 void drawBoostMeter() {}
 void cruiseCity(float) {}
 void startCity(bool = false) {}
@@ -412,9 +441,21 @@ void game_loop() {
     bool mapKey = mtz_input::take_map();
     bool use = mtz_input::take_use();
     bool shove = mtz_input::take_shove();
+    bool radioKey = mtz_input::take_radio();
     bool press = board::takePress();
     bool back = mtz_input::take_back();
     uint32_t ms = millis();
+
+#if HAS_WORLD
+    if (radioKey) {
+        world::radioOn = world::radioOn ? 0 : 1;
+        applySettings();
+        mtz_audio::play(mtz_audio::Sfx::SELECT);
+        world::say(world::radioOn ? "RADIO ON" : "RADIO OFF", 1.4f);
+    }
+#else
+    (void)radioKey;
+#endif
 
     if (back) {
         switch (mode) {
@@ -566,8 +607,13 @@ void game_loop() {
                 }
             }
             break;
-        case Mode::City:
-            if (mapKey) {
+        case Mode::City: {
+#if HAS_WORLD
+            const bool busy = world::outFor > 0;
+#else
+            const bool busy = false;
+#endif
+            if (mapKey && !busy) {
                 openCityMap();
                 mapFromCity = true;
                 setMode(Mode::CityMap);
@@ -578,7 +624,7 @@ void game_loop() {
                 setMode(Mode::CityPaused);
                 clicks = 0;
             }
-            if (use) {
+            if (use && !busy) {
 #if HAS_WORLD
                 const int venue = world::venueAtDoorKind();
                 if (venue >= 0) {
@@ -590,13 +636,16 @@ void game_loop() {
 #endif
                 useCityAction();
             }
-            if (shove) useShoveAction();
+            if (shove && !busy) useShoveAction();
             updateCity(dt, clicks, turn, move, holdTurn, holdMove, boost);
             drawCity(true);
             drawCityPrompt();
+            drawHealth();
             drawSpeech();
+            drawOut();
             drawBoostMeter();
             break;
+        }
         case Mode::CityPaused:
             menu::choice = wrapIndex(menu::choice + clicks, CITY_CHOICES);
             drawCity(true, true);

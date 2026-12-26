@@ -31,6 +31,7 @@ std::atomic<bool> pending_use{false};
 std::atomic<bool> pending_boost{false};
 std::atomic<bool> pending_map{false};
 std::atomic<bool> pending_shove{false};
+std::atomic<bool> pending_radio{false};
 
 void release_held(std::atomic<int>& count) {
     int now = count.load();
@@ -120,6 +121,8 @@ int action_for_code(uint16_t code) {
         case KEY_LEFTCTRL:
         case KEY_RIGHTCTRL:
             return static_cast<int>(Action::Shove);
+        case KEY_R:
+            return static_cast<int>(Action::Radio);
         case KEY_E:
             return static_cast<int>(Action::Use);
         case KEY_ENTER:
@@ -138,7 +141,7 @@ void dispatch_key(uint16_t code, bool repeat) {
     const int action = action_for_code(code);
     if (action < 0) return;
     const Action a = static_cast<Action>(action);
-    if (repeat && (a == Action::Press || a == Action::Back || a == Action::Use || a == Action::Boost || a == Action::Map || a == Action::Shove)) return;
+    if (repeat && (a == Action::Press || a == Action::Back || a == Action::Use || a == Action::Boost || a == Action::Map || a == Action::Shove || a == Action::Radio)) return;
     post(a, repeat);
 }
 
@@ -168,7 +171,7 @@ void shutdown() {
 }
 
 void post(Action action, bool repeat) {
-    if (repeat && (action == Action::Press || action == Action::Back || action == Action::Use || action == Action::Boost || action == Action::Map || action == Action::Shove)) return;
+    if (repeat && (action == Action::Press || action == Action::Back || action == Action::Use || action == Action::Boost || action == Action::Map || action == Action::Shove || action == Action::Radio)) return;
     switch (action) {
         case Action::Left:
             pending_clicks.fetch_add(-1);
@@ -207,6 +210,9 @@ void post(Action action, bool repeat) {
             break;
         case Action::Shove:
             pending_shove.store(true);
+            break;
+        case Action::Radio:
+            pending_radio.store(true);
             break;
     }
 }
@@ -282,5 +288,6 @@ bool take_use() { return pending_use.exchange(false); }
 bool take_boost() { return pending_boost.exchange(false); }
 bool take_map() { return pending_map.exchange(false); }
 bool take_shove() { return pending_shove.exchange(false); }
+bool take_radio() { return pending_radio.exchange(false); }
 
 }  // namespace mtz_input

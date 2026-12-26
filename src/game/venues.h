@@ -11,7 +11,7 @@
 
 namespace venues {
 
-enum Kind : uint8_t { ARCADE, PAINT, SAFE, COUNT };
+enum Kind : uint8_t { ARCADE, PAINT, SAFE, DINER, IMPOUND, COUNT };
 
 int current = ARCADE;
 
@@ -398,6 +398,59 @@ void renderSafe() {
   txtc("PRESS ENTER OR ESC TO LEAVE", 160, 116, C(0xffb8e0));
 }
 
+// ---------- Diner ------------------------------------------------------------------
+const char *dinerMsg = nullptr;
+void updateDiner(bool press) {
+  if (!press) return;
+  if (world::health >= world::MAX_HEALTH) dinerMsg = "FULL!";
+  else if (world::coins < 3) dinerMsg = "NEED 3 COINS";
+  else {
+    world::coins -= 3;
+    world::health = world::MAX_HEALTH;
+    dinerMsg = "TASTY!";
+    mtz_audio::play(mtz_audio::Sfx::TALK);
+  }
+}
+void renderDiner() {
+  gfx->fillScreen(C(0x14002e));
+  txtc("DINER", 160, 22, C(0xffd84a), 2);
+  char buf[24];
+  snprintf(buf, sizeof buf, "HEALTH %d/%d", world::health, world::MAX_HEALTH);
+  txtc(buf, 160, 56, C(0x50ff90));
+  snprintf(buf, sizeof buf, "COINS %d", world::coins);
+  txtc(buf, 160, 72, C(0xffd84a));
+  txtc("A HOT MEAL RESTORES HEALTH", 160, 96, C(0xffffff));
+  txtc("ENTER EAT 3 COINS  ESC LEAVE", 160, 122, C(0xffb8e0));
+  if (dinerMsg) txtc(dinerMsg, 160, 144, C(0xffffff));
+}
+
+// ---------- Impound ----------------------------------------------------------------
+const char *impoundMsg = nullptr;
+void updateImpound(bool press) {
+  if (!press) return;
+  if (!world::carImpounded) impoundMsg = "NOTHING HERE";
+  else if (world::coins < 10) impoundMsg = "NEED 10 COINS";
+  else {
+    world::coins -= 10;
+    if (world::releaseImpoundedCar()) {
+      impoundMsg = "CAR RELEASED!";
+      mtz_audio::play(mtz_audio::Sfx::DOOR);
+    }
+  }
+}
+void renderImpound() {
+  gfx->fillScreen(C(0x0a0014));
+  txtc("IMPOUND", 160, 22, C(0x3ef0ff), 2);
+  char buf[28];
+  if (world::carImpounded) txtc("YOUR CAR IS HERE", 160, 56, C(0xffffff));
+  else txtc("NOTHING HERE", 160, 56, C(0x8a7aa8));
+  snprintf(buf, sizeof buf, "COINS %d", world::coins);
+  txtc(buf, 160, 76, C(0xffd84a));
+  txtc("RELEASE FEE 10 COINS", 160, 100, C(0xffffff));
+  txtc("ENTER RELEASE  ESC LEAVE", 160, 122, C(0xffb8e0));
+  if (impoundMsg) txtc(impoundMsg, 160, 144, C(0xffffff));
+}
+
 void open(int kind) {
   current = kind;
   if (kind == ARCADE) resetArcade();
@@ -407,18 +460,24 @@ void open(int kind) {
     menuLastDir = 0;
     menuRepeat = 0;
   } else if (kind == SAFE) openSafe();
+  else if (kind == DINER) dinerMsg = nullptr;
+  else if (kind == IMPOUND) impoundMsg = nullptr;
 }
 
 bool update(float dt, int turn, int holdTurn, int move, int holdMove, bool press) {
   if (current == ARCADE) { updateArcade(dt, turn, holdTurn, move, holdMove, press); return false; }
   if (current == PAINT) { updatePaint(dt, turn, holdTurn, press); return false; }
   if (current == SAFE) return press;
+  if (current == DINER) { updateDiner(press); return false; }
+  if (current == IMPOUND) { updateImpound(press); return false; }
   return false;
 }
 
 void render() {
   if (current == ARCADE) renderArcade();
   else if (current == PAINT) renderPaint();
+  else if (current == DINER) renderDiner();
+  else if (current == IMPOUND) renderImpound();
   else renderSafe();
 }
 
