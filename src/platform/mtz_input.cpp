@@ -96,10 +96,12 @@ void dispatch_key(uint16_t code, bool repeat) {
             break;
         case KEY_UP:
         case KEY_W:
+        case KEY_F:
             post(Action::Up, repeat);
             break;
         case KEY_DOWN:
         case KEY_S:
+        case KEY_X:
             post(Action::Down, repeat);
             break;
         case KEY_E:

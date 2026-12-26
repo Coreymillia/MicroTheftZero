@@ -143,10 +143,12 @@ public:
                             break;
                         case SDLK_UP:
                         case SDLK_w:
+                        case SDLK_f:
                             post(mtz_input::Action::Up);
                             break;
                         case SDLK_DOWN:
                         case SDLK_s:
+                        case SDLK_x:
                             post(mtz_input::Action::Down);
                             break;
                         case SDLK_e:

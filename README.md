@@ -36,7 +36,7 @@ display/input/persistence layer.
 | Action | Keys |
 | --- | --- |
 | Drive / steer / change lanes | Left / Right arrows, A / D, or W / S |
-| Walk on foot | W / S or Up / Down to walk, A / D or Left / Right to turn |
+| Walk on foot | W / S or F / X to walk, A / D or Z / C to turn (arrow keys also work) |
 | Enter or leave a vehicle | E |
 | Select / pause / confirm | Enter or Space |
 | Back / resume / quit from main menu | Esc or Backspace |
@@ -44,7 +44,9 @@ display/input/persistence layer.
 Arrow/A-D/W-S keys repeat when held for menus, steering, and walking. Esc
 pauses during driving, backs out of menus and settings, resumes a paused
 city/road game, and quits only from the main menu or intro. On foot, press `E`
-next to a parked or stopped car to get in; while driving, `E` gets out.
+next to a parked or stopped car to get in; while driving, `E` gets out. On the
+CardputerZero keyboard the arrow keys are the Fn layer on `F/X/Z/C`; the game
+accepts `F/X/Z/C` directly without Fn as well.
 
 ## Build
 

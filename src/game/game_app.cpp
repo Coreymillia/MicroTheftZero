@@ -91,17 +91,18 @@ void useCityAction() { world::useVehicle(); }
 void drawCityPrompt() {
     const char *msg = nullptr;
     if (world::onFoot) {
-        if (world::canEnter()) msg = "E  ENTER CAR";
+        if (world::canEnter()) msg = "E ENTER CAR";
     } else if (ride == ON_FOOT) {
-        msg = "E  GET OUT";
+        msg = "E GET OUT";
     }
     if (!msg) return;
-    gfx->setTextSize(2);
-    const int w = (int)strlen(msg) * 12 + 16, x = screen::cx - w / 2, y = screen::h - 26;
-    gfx->fillRoundRect(x, y, w, 18, 9, C(0x0a0014));
-    gfx->drawRoundRect(x, y, w, 18, 9, C(0xff3ea5));
+    gfx->setTextSize(1);
+    const int w = (int)strlen(msg) * 6 + 10, x = screen::cx - w / 2;
+    const int y = world::showClock ? 22 : 4;
+    gfx->fillRoundRect(x, y, w, 12, 6, C(0x0a0014));
+    gfx->drawRoundRect(x, y, w, 12, 6, C(0xff3ea5));
     gfx->setTextColor(C(0xffffff));
-    gfx->setCursor(x + 8, y + 2);
+    gfx->setCursor(x + 5, y + 3);
     gfx->print(msg);
 }
 
