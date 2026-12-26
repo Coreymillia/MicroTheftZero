@@ -29,7 +29,10 @@ void bumps() {
   for (int i = 0; i < BODIES; i++) {
     Body &b = bodies[i];
     if (!b.mode) continue;
-    if (car && nearTo(b, mex, mey, REACH) && collide(p, b, 0.4f, true) && b.mode == CHASES) policeHit();
+    if (car && nearTo(b, mex, mey, REACH)) {
+      const float rel = hypotf(p.vx - (b.vx + b.c * b.v), p.vy - (b.vy + b.s * b.v));
+      if (collide(p, b, 0.4f, true) && b.mode == CHASES && rel >= WORLD_COP_HIT_SPEED) policeHit();
+    }
     for (int j = i + 1; j < BODIES; j++)
       if (bodies[j].mode && nearTo(bodies[j], b.ix, b.iy, REACH)) collide(b, bodies[j], 0.5f, true);
     const int bx = (int)floorf(b.x), by = (int)floorf(b.y);

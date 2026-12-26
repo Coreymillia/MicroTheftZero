@@ -38,6 +38,7 @@ display/input/persistence layer.
 | Drive / steer / change lanes | Left / Right arrows, A / D, or W / S |
 | Walk on foot | W / S or F / X to walk, A / D or Z / C to turn (arrow keys also work) |
 | Enter or leave a vehicle | E |
+| Boost (in the city) | Shift |
 | Select / pause / confirm | Enter or Space |
 | Back / resume / quit from main menu | Esc or Backspace |
 

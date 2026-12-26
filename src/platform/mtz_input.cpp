@@ -21,9 +21,19 @@ namespace {
 std::atomic<int> pending_clicks{0};
 std::atomic<int> pending_turn{0};
 std::atomic<int> pending_move{0};
+std::atomic<int> held_left{0};
+std::atomic<int> held_right{0};
+std::atomic<int> held_up{0};
+std::atomic<int> held_down{0};
 std::atomic<bool> pending_press{false};
 std::atomic<bool> pending_back{false};
 std::atomic<bool> pending_use{false};
+std::atomic<bool> pending_boost{false};
+
+void release_held(std::atomic<int>& count) {
+    int now = count.load();
+    while (now > 0 && !count.compare_exchange_weak(now, now - 1)) {}
+}
 
 #if !USE_DESKTOP
 int input_fd = -1;
@@ -82,43 +92,52 @@ void ensure_input_device() {
     }
 }
 
-void dispatch_key(uint16_t code, bool repeat) {
+int action_for_code(uint16_t code) {
     switch (code) {
         case KEY_LEFT:
         case KEY_A:
         case KEY_Z:
-            post(Action::Left, repeat);
-            break;
+            return static_cast<int>(Action::Left);
         case KEY_RIGHT:
         case KEY_D:
         case KEY_C:
-            post(Action::Right, repeat);
-            break;
+            return static_cast<int>(Action::Right);
         case KEY_UP:
         case KEY_W:
         case KEY_F:
-            post(Action::Up, repeat);
-            break;
+            return static_cast<int>(Action::Up);
         case KEY_DOWN:
         case KEY_S:
         case KEY_X:
-            post(Action::Down, repeat);
-            break;
+            return static_cast<int>(Action::Down);
+        case KEY_LEFTSHIFT:
+        case KEY_RIGHTSHIFT:
+            return static_cast<int>(Action::Boost);
         case KEY_E:
-            if (!repeat) post(Action::Use);
-            break;
+            return static_cast<int>(Action::Use);
         case KEY_ENTER:
         case KEY_KPENTER:
         case KEY_SPACE:
-            if (!repeat) post(Action::Press);
-            break;
+            return static_cast<int>(Action::Press);
         case KEY_ESC:
         case KEY_BACKSPACE:
-            if (!repeat) post(Action::Back);
-            break;
+            return static_cast<int>(Action::Back);
         default:
-            break;
+            return -1;
     }
+}
+
+void dispatch_key(uint16_t code, bool repeat) {
+    const int action = action_for_code(code);
+    if (action < 0) return;
+    const Action a = static_cast<Action>(action);
+    if (repeat && (a == Action::Press || a == Action::Back || a == Action::Use || a == Action::Boost)) return;
+    post(a, repeat);
+}
+
+void release_key(uint16_t code) {
+    const int action = action_for_code(code);
+    if (action >= 0) release(static_cast<Action>(action));
 }
 #endif
 
@@ -131,6 +150,7 @@ void init() {
 }
 
 void shutdown() {
+    release_all();
 #if !USE_DESKTOP
     if (input_fd >= 0) {
         ::close(input_fd);
@@ -141,23 +161,27 @@ void shutdown() {
 }
 
 void post(Action action, bool repeat) {
-    if (repeat && (action == Action::Press || action == Action::Back || action == Action::Use)) return;
+    if (repeat && (action == Action::Press || action == Action::Back || action == Action::Use || action == Action::Boost)) return;
     switch (action) {
         case Action::Left:
             pending_clicks.fetch_add(-1);
             pending_turn.fetch_add(-1);
+            if (!repeat) held_left.fetch_add(1);
             break;
         case Action::Right:
             pending_clicks.fetch_add(1);
             pending_turn.fetch_add(1);
+            if (!repeat) held_right.fetch_add(1);
             break;
         case Action::Up:
             pending_clicks.fetch_add(-1);
             pending_move.fetch_add(1);
+            if (!repeat) held_up.fetch_add(1);
             break;
         case Action::Down:
             pending_clicks.fetch_add(1);
             pending_move.fetch_add(-1);
+            if (!repeat) held_down.fetch_add(1);
             break;
         case Action::Press:
             pending_press.store(true);
@@ -168,7 +192,36 @@ void post(Action action, bool repeat) {
         case Action::Use:
             pending_use.store(true);
             break;
+        case Action::Boost:
+            pending_boost.store(true);
+            break;
     }
+}
+
+void release(Action action) {
+    switch (action) {
+        case Action::Left:
+            release_held(held_left);
+            break;
+        case Action::Right:
+            release_held(held_right);
+            break;
+        case Action::Up:
+            release_held(held_up);
+            break;
+        case Action::Down:
+            release_held(held_down);
+            break;
+        default:
+            break;
+    }
+}
+
+void release_all() {
+    held_left.store(0);
+    held_right.store(0);
+    held_up.store(0);
+    held_down.store(0);
 }
 
 void poll() {
@@ -179,8 +232,9 @@ void poll() {
     while (true) {
         const ssize_t n = ::read(input_fd, &ev, sizeof(ev));
         if (n == static_cast<ssize_t>(sizeof(ev))) {
-            if (ev.type == EV_KEY && (ev.value == 1 || ev.value == 2)) {
-                dispatch_key(ev.code, ev.value == 2);
+            if (ev.type == EV_KEY) {
+                if (ev.value == 0) release_key(ev.code);
+                else if (ev.value == 1 || ev.value == 2) dispatch_key(ev.code, ev.value == 2);
             }
             continue;
         }
@@ -192,6 +246,7 @@ void poll() {
         ::close(input_fd);
         input_fd = -1;
         input_path.clear();
+        release_all();
         return;
     }
 #endif
@@ -200,8 +255,17 @@ void poll() {
 int take_clicks() { return pending_clicks.exchange(0); }
 int take_turn() { return pending_turn.exchange(0); }
 int take_move() { return pending_move.exchange(0); }
+int held_turn() {
+    const int left = held_left.load(), right = held_right.load();
+    return left > 0 && right == 0 ? -1 : right > 0 && left == 0 ? 1 : 0;
+}
+int held_move() {
+    const int up = held_up.load(), down = held_down.load();
+    return up > 0 && down == 0 ? 1 : down > 0 && up == 0 ? -1 : 0;
+}
 bool take_press() { return pending_press.exchange(false); }
 bool take_back() { return pending_back.exchange(false); }
 bool take_use() { return pending_use.exchange(false); }
+bool take_boost() { return pending_boost.exchange(false); }
 
 }  // namespace mtz_input

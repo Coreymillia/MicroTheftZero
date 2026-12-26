@@ -52,14 +52,22 @@ inline void knockFoot(float vx, float vy) {
   foot.go = foot.spin = 0;
 }
 
-// One step of the walker. `turn`: left/right clicks; `move`: forward/back clicks.
-void moveFoot(float dt, int turn, int move) {
+// One step of the walker. `turn`/`move`: click counts; `holdTurn`/`holdMove`:
+// direction the keys are still held down in (-1, 0, 1).
+void moveFoot(float dt, int turn, int move, int holdTurn = 0, int holdMove = 0) {
   foot.safe = max(0.0f, foot.safe - dt);
-  foot.spin = constrain(foot.spin + turn * 0.6f, -1.0f, 1.0f);
-  foot.go = constrain(foot.go + move * 0.6f, -1.0f, 1.0f);
-  const float decay = min(1.0f, dt * 4.0f);
-  foot.spin -= foot.spin * decay;
-  foot.go -= foot.go * decay;
+  if (holdTurn != 0) {
+    foot.spin += constrain((float)holdTurn - foot.spin, -12.0f * dt, 12.0f * dt);
+  } else {
+    foot.spin = constrain(foot.spin + turn * 0.6f, -1.0f, 1.0f);
+    foot.spin -= foot.spin * min(1.0f, dt * 6.0f);
+  }
+  if (holdMove != 0) {
+    foot.go += constrain((float)holdMove - foot.go, -12.0f * dt, 12.0f * dt);
+  } else {
+    foot.go = constrain(foot.go + move * 0.6f, -1.0f, 1.0f);
+    foot.go -= foot.go * min(1.0f, dt * 6.0f);
+  }
 
   if (foot.down) {
     foot.downT -= dt;
@@ -122,7 +130,7 @@ void collideFoot(float dt) {
     const float speed = hypotf(bvx, bvy);
     if (!foot.down && foot.safe <= 0 && speed > 0.12f) {
       knockFoot(bvx, bvy);
-      if (b.mode == CHASES) policeHit();
+      if (b.mode == CHASES && speed >= WORLD_COP_HIT_SPEED) policeHit();
       b.v *= 0.7f;
       b.vx *= 0.6f;
       b.vy *= 0.6f;
@@ -321,6 +329,7 @@ void exitCar() {
   onFoot = true;
   setCameraHeight(FOOT_CAMH);
   me.v = 0;
+  boostLeft = 0;
   toTurn = 0;
   me.camH = foot.h;
   footCamDist = FOOT_CAMDIST;

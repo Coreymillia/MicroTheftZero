@@ -10,6 +10,8 @@ struct State {
   float camX, camY, camH, t;
 } me;
 uint8_t mePaint = 0;          // the paint of the car the player drives now
+float boostLeft = 0;          // seconds of burst speed still left
+float boostCool = 0;          // seconds until the next boost is ready
 P2 good = {0, 0};             // the last place outside of all houses
 bool braking = false;
 
@@ -36,11 +38,16 @@ const float CLICK = 18 * HALF_TURN / 180;   // 20 clicks are a full turn of the 
 const float BEND = 5.5f;             // 1 / smallest radius
 float toTurn = 0;                    // what is left of the turn the player asked for
 
-void drivePlayer(float dt, int clicks) {
+void drivePlayer(float dt, int clicks, bool boost = false) {
+  if (boost && boostCool <= 0 && boostLeft <= 0) {
+    boostLeft = WORLD_BOOST_SECONDS;
+    boostCool = WORLD_BOOST_COOLDOWN;
+  }
   toTurn = constrain(toTurn + clicks * CLICK, -3.6f, 3.6f);
   braking = false;
   const float speed = WORLD_SPEED + (WORLD_SPEED_TURN - WORLD_SPEED) * min(1.0f, fabsf(toTurn) / 0.7f);
-  me.v += constrain(speed - me.v, -1.4f * dt, (me.v < 0 ? 2.0f : 0.7f) * dt);
+  const float target = boostLeft > 0 ? WORLD_BOOST_SPEED : speed;
+  me.v += constrain(target - me.v, -1.4f * dt, (boostLeft > 0 ? 3.2f : (me.v < 0 ? 2.0f : 0.7f)) * dt);
   const float most = max(fabsf(me.v), 0.3f) * BEND * dt, step = constrain(toTurn * min(1.0f, dt * 8), -most, most);
   me.h = wrapAngle(me.h + step);
   toTurn -= step;
@@ -164,6 +171,8 @@ void placeCar() {
   plan = 0;
   me = {atX + 0.5f + LANE, atY + 3.4f, -QUARTER_TURN, 0, 0, 0, 0, 0, 0};
   mePaint = 0;
+  boostLeft = 0;
+  boostCool = 0;
   me.camH = me.h;
   toTurn = 0;
   pathN = 0;

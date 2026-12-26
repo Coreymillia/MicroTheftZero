@@ -33,7 +33,7 @@ void init() {           // once, after the start
   reset();
 }
 
-void update(float dt, int clicks = 0, int turn = 0, int move = 0) {
+void update(float dt, int clicks = 0, int turn = 0, int move = 0, int holdTurn = 0, int holdMove = 0, bool boost = false) {
   me.t += dt;
   if (caughtFor > 0) {  // everything stands still, only the message and the sky move
     me.v = 0;
@@ -41,11 +41,13 @@ void update(float dt, int clicks = 0, int turn = 0, int move = 0) {
     if ((caughtFor -= dt) <= 0) letGo();
     return;
   }
+  if (boostLeft > 0) boostLeft = max(0.0f, boostLeft - dt);
+  if (boostCool > 0) boostCool = max(0.0f, boostCool - dt);
   if (onFoot) {
-    moveFoot(dt, turn, move);
+    moveFoot(dt, turn, move, holdTurn, holdMove);
   } else {
     if (byItself) driveItself(dt);
-    else drivePlayer(dt, clicks);
+    else drivePlayer(dt, clicks, boost);
     me.x += cosf(me.h) * me.v * dt;
     me.y += sinf(me.h) * me.v * dt;
   }

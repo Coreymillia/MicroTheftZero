@@ -81,9 +81,9 @@ void drawCity(bool hud, bool allowReuse = false) {
     fullFrame();
 }
 
-void updateCity(float dt, int clicks, int turn = 0, int move = 0) {
+void updateCity(float dt, int clicks, int turn = 0, int move = 0, int holdTurn = 0, int holdMove = 0, bool boost = false) {
     cityNeedsRender = true;
-    world::update(dt, clicks, turn, move);
+    world::update(dt, clicks, turn, move, holdTurn, holdMove, boost);
 }
 
 void useCityAction() { world::useVehicle(); }
@@ -104,6 +104,28 @@ void drawCityPrompt() {
     gfx->setTextColor(C(0xffffff));
     gfx->setCursor(x + 5, y + 3);
     gfx->print(msg);
+}
+
+void drawBoostMeter() {
+    if (world::onFoot) return;
+    const bool active = world::boostLeft > 0;
+    const bool ready = world::boostCool <= 0;
+    const float fill = active ? world::boostLeft / WORLD_BOOST_SECONDS
+                              : ready ? 1.0f
+                                      : max(0.0f, 1.0f - world::boostCool / WORLD_BOOST_COOLDOWN);
+    const int labelW = 5 * 6, barW = 44, w = labelW + 4 + barW + 12, h = 12;
+    const int x = screen::cx - w / 2, y = screen::h - h - 3;
+    gfx->setTextSize(1);
+    gfx->fillRoundRect(x, y, w, h, 6, C(0x0a0014));
+    gfx->drawRoundRect(x, y, w, h, 6, C(0xff3ea5));
+    gfx->setTextColor(C(0xffffff));
+    gfx->setCursor(x + 6, y + 3);
+    gfx->print("BOOST");
+    const int bx = x + 6 + labelW + 4, by = y + 3, bh = 6;
+    gfx->fillRect(bx, by, barW, bh, C(0x2a1240));
+    const uint16_t col = active ? C(0xff3ea5) : ready ? C(0x3ef0ff) : C(0x8a6aa8);
+    const int fw = (int)(barW * max(0.0f, min(1.0f, fill)) + 0.5f);
+    if (fw > 0) gfx->fillRect(bx, by, fw, bh, col);
 }
 
 void cruiseCity(float dt) {
@@ -150,9 +172,10 @@ void drawStart(float dt) {
 void fullFrame() { useMainScreen(); gfx = board::canvas; }
 void beginCity() {}
 void drawCity(bool) {}
-void updateCity(float, int, int = 0, int = 0) {}
+void updateCity(float, int, int = 0, int = 0, int = 0, int = 0, bool = false) {}
 void useCityAction() {}
 void drawCityPrompt() {}
+void drawBoostMeter() {}
 void cruiseCity(float) {}
 void startCity(bool = false) {}
 void leaveCity() {}
@@ -358,6 +381,9 @@ void game_loop() {
     int clicks = board::takeClicks();
     int turn = mtz_input::take_turn();
     int move = mtz_input::take_move();
+    int holdTurn = mtz_input::held_turn();
+    int holdMove = mtz_input::held_move();
+    bool boost = mtz_input::take_boost();
     bool use = mtz_input::take_use();
     bool press = board::takePress();
     bool back = mtz_input::take_back();
@@ -517,9 +543,10 @@ void game_loop() {
                 clicks = 0;
             }
             if (use) useCityAction();
-            updateCity(dt, clicks, turn, move);
+            updateCity(dt, clicks, turn, move, holdTurn, holdMove, boost);
             drawCity(true);
             drawCityPrompt();
+            drawBoostMeter();
             break;
         case Mode::CityPaused:
             menu::choice = wrapIndex(menu::choice + clicks, CITY_CHOICES);

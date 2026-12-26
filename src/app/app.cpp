@@ -125,46 +125,54 @@ public:
                 case SDL_WINDOWEVENT:
                     if (event.window.event == SDL_WINDOWEVENT_CLOSE) return false;
                     break;
-                case SDL_KEYDOWN: {
-                    const bool repeat = event.key.repeat != 0;
-                    auto post = [repeat](mtz_input::Action action) {
-                        mtz_input::post(action, repeat);
+                case SDL_KEYDOWN:
+                case SDL_KEYUP: {
+                    auto action_for = [](SDL_Keycode sym, mtz_input::Action& action) -> bool {
+                        switch (sym) {
+                            case SDLK_LEFT:
+                            case SDLK_a:
+                            case SDLK_z:
+                                action = mtz_input::Action::Left;
+                                return true;
+                            case SDLK_RIGHT:
+                            case SDLK_d:
+                            case SDLK_c:
+                                action = mtz_input::Action::Right;
+                                return true;
+                            case SDLK_UP:
+                            case SDLK_w:
+                            case SDLK_f:
+                                action = mtz_input::Action::Up;
+                                return true;
+                            case SDLK_DOWN:
+                            case SDLK_s:
+                            case SDLK_x:
+                                action = mtz_input::Action::Down;
+                                return true;
+                            case SDLK_e:
+                                action = mtz_input::Action::Use;
+                                return true;
+                            case SDLK_LSHIFT:
+                            case SDLK_RSHIFT:
+                                action = mtz_input::Action::Boost;
+                                return true;
+                            case SDLK_RETURN:
+                            case SDLK_KP_ENTER:
+                            case SDLK_SPACE:
+                                action = mtz_input::Action::Press;
+                                return true;
+                            case SDLK_ESCAPE:
+                            case SDLK_BACKSPACE:
+                                action = mtz_input::Action::Back;
+                                return true;
+                            default:
+                                return false;
+                        }
                     };
-                    switch (event.key.keysym.sym) {
-                        case SDLK_LEFT:
-                        case SDLK_a:
-                        case SDLK_z:
-                            post(mtz_input::Action::Left);
-                            break;
-                        case SDLK_RIGHT:
-                        case SDLK_d:
-                        case SDLK_c:
-                            post(mtz_input::Action::Right);
-                            break;
-                        case SDLK_UP:
-                        case SDLK_w:
-                        case SDLK_f:
-                            post(mtz_input::Action::Up);
-                            break;
-                        case SDLK_DOWN:
-                        case SDLK_s:
-                        case SDLK_x:
-                            post(mtz_input::Action::Down);
-                            break;
-                        case SDLK_e:
-                            post(mtz_input::Action::Use);
-                            break;
-                        case SDLK_RETURN:
-                        case SDLK_KP_ENTER:
-                        case SDLK_SPACE:
-                            post(mtz_input::Action::Press);
-                            break;
-                        case SDLK_ESCAPE:
-                        case SDLK_BACKSPACE:
-                            post(mtz_input::Action::Back);
-                            break;
-                        default:
-                            break;
+                    mtz_input::Action action;
+                    if (action_for(event.key.keysym.sym, action)) {
+                        if (event.type == SDL_KEYDOWN) mtz_input::post(action, event.key.repeat != 0);
+                        else mtz_input::release(action);
                     }
                     break;
                 }
@@ -262,6 +270,7 @@ std::vector<ScriptEvent> parse_script(const char* text) {
             else if (name == "up") events.push_back({frame, mtz_input::Action::Up});
             else if (name == "down") events.push_back({frame, mtz_input::Action::Down});
             else if (name == "use") events.push_back({frame, mtz_input::Action::Use});
+            else if (name == "boost") events.push_back({frame, mtz_input::Action::Boost});
             else if (name == "press") events.push_back({frame, mtz_input::Action::Press});
             else if (name == "back") events.push_back({frame, mtz_input::Action::Back});
         }
@@ -315,7 +324,12 @@ int Application::run() {
 #endif
         if (!running) break;
         while (script_index < script.size() && script[script_index].frame <= frame_number) {
-            mtz_input::post(script[script_index].action);
+            const auto action = script[script_index].action;
+            mtz_input::post(action);
+            if (action == mtz_input::Action::Left || action == mtz_input::Action::Right ||
+                action == mtz_input::Action::Up || action == mtz_input::Action::Down) {
+                mtz_input::release(action);
+            }
             ++script_index;
         }
         game_loop();

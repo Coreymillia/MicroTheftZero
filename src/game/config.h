@@ -65,11 +65,15 @@
 #define WORLD_WALK_SPEED 0.30f    // your character on foot, per second
 #define WORLD_WALK_BACK  0.16f    // the same walking backwards
 #define WORLD_WALK_TURN  3.0f     // how fast the walker turns, radians per second
+#define WORLD_BOOST_SPEED    0.88f   // your car while boosting, per second
+#define WORLD_BOOST_SECONDS  1.2f    // how long one burst of speed lasts
+#define WORLD_BOOST_COOLDOWN 8.0f    // seconds from a boost until the next one
 #define WORLD_TRAFFIC    24       // cars that drive around you
 #define WORLD_PEOPLE     16       // people around you, fewer than there are characters
 #define WORLD_STAR_SECONDS   15.0f   // until one wanted star goes away
 #define WORLD_COP_EVERY      2.5f    // seconds between two new police cars
 #define WORLD_HOLD_SECONDS   1.4f    // standing next to a police car for this long = caught
 #define WORLD_HITS           3       // the police hit you this often = caught
+#define WORLD_COP_HIT_SPEED  0.18f   // a police bump only counts as a hit at least this fast, cells per second
 #define WORLD_CAUGHT_SECONDS 3.0f    // the message stays this long
 #define WORLD_DAY_SECONDS    288.0f  // a whole day at normal speed
