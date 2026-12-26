@@ -18,6 +18,8 @@ bool driveOn = false;         // manual drive: forward was pressed and back has 
 bool reversing = false;       // manual drive: backing up while back is held
 bool backHeldPrev = false;    // back was held last frame, to tell a new press from braking
 float footStep = 0;           // walked distance at which the next step sounds
+int grabTarget = -1;          // body the walker is holding onto while trying a moving trade
+float grabLeft = 0, grabTotal = 0;
 const int MAX_HEALTH = 5;     // hearts shown in Street Mode
 int health = MAX_HEALTH;      // run over by a car this often = knocked out
 float outFor = 0;             // seconds still knocked out, then wake at the safe house
@@ -200,6 +202,8 @@ void placeCar() {
   reversing = false;
   backHeldPrev = false;
   footStep = 0;
+  grabTarget = -1;
+  grabLeft = grabTotal = 0;
   me.camH = me.h;
   toTurn = 0;
   pathN = 0;

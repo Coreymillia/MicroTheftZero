@@ -148,13 +148,17 @@ bool sirenNear(const Body &b) {
 void driveTraffic(Body &b, float dt) {
   Way w = wayOn(b, 0.2f);
   float limit = w.turning ? CRUISE_TURN : CRUISE;
+  const bool isGrabbed = onFoot && grabTarget >= 0 && &b == &bodies[grabTarget];
+  bool charging = false;
 
   // What the driver makes of the player walking on the road.
   const bool threat = onFoot && onRoad(foot.x, foot.y);
+  float dist = 99, aheadF = 0, sideF = 0;
   if (threat) {
     const float dx = foot.x - b.x, dy = foot.y - b.y;
-    const float dist = hypotf(dx, dy);
-    const float aheadF = dx * b.c + dy * b.s;
+    dist = hypotf(dx, dy);
+    aheadF = dx * b.c + dy * b.s;
+    sideF = -dx * b.s + dy * b.c;
     if (b.driver == POLITE) {
       b.alert = dist < 0.9f;
       if (dist < 0.50f) limit = 0.0f;   // stops next to a walker on the road
@@ -172,12 +176,24 @@ void driveTraffic(Body &b, float dt) {
       }
     } else {   // AGGRESSIVE
       b.alert = dist < 1.4f;
-      if (dist < 1.1f && !w.turning && (aheadF > -0.05f || dist < 0.5f)) limit = max(limit, CRUISE_AGGRO);
+      charging = dist < 1.1f && !w.turning && (aheadF > -0.05f || dist < 0.5f);
+      if (charging) limit = max(limit, CRUISE_AGGRO);
     }
   } else {
     b.alert = false;
     b.notice = 0.0f;
     b.flee = 0.0f;
+  }
+
+  // Aggressive drivers swerve toward a walker who is close or trying to dodge.
+  if (threat && b.driver == AGGRESSIVE && !w.turning && !isGrabbed && dist < 1.0f && aheadF > -0.05f)
+    w.aimQ = constrain(w.aimQ + sideF * 0.7f, -0.20f, 0.26f);
+
+  // While the walker holds on, each driver reacts in character.
+  if (isGrabbed) {
+    if (b.driver == POLITE) limit = 0.0f;
+    else if (b.driver == NERVOUS) limit = max(limit, CRUISE_FLEE);
+    else limit = max(limit, 0.68f);
   }
 
   if (!w.turning && sirenNear(b)) {   // to the side for the police
@@ -207,7 +223,8 @@ void driveTraffic(Body &b, float dt) {
     b.wait = 0;
   }
   b.brake = want < b.v - 0.02f || b.v < 0.03f;
-  b.v += constrain(want - b.v, -2.4f * dt, 0.5f * dt);
+  const float accel = isGrabbed && b.driver == AGGRESSIVE ? 1.4f : (charging ? 1.0f : 0.5f);
+  b.v += constrain(want - b.v, -2.4f * dt, accel * dt);
   steerAlong(b, w);
   if (w.done) {
     passed(b);

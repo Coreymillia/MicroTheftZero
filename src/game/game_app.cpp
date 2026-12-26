@@ -97,8 +97,10 @@ void drawCityPrompt() {
     const char *msg = nullptr;
     if (world::onFoot) {
         const int venue = world::venueAtDoorKind();
-        if (venue >= 0) msg = world::venuePrompt(venue);
+        if (world::grabTarget >= 0) msg = "HOLD ON!";
+        else if (venue >= 0) msg = world::venuePrompt(venue);
         else if (world::canEnter()) msg = "E ENTER CAR";
+        else if (world::canGrab()) msg = "E GRAB CAR";
         else if (world::canTalk()) msg = "E TALK  CTRL SHOVE";
     } else if (ride == STREET_MODE) {
         msg = "E GET OUT";
@@ -609,7 +611,7 @@ void game_loop() {
             break;
         case Mode::City: {
 #if HAS_WORLD
-            const bool busy = world::outFor > 0;
+            const bool busy = world::outFor > 0 || world::grabTarget >= 0;
 #else
             const bool busy = false;
 #endif

@@ -19,7 +19,9 @@ display/input/persistence layer.
   of the car, walk around, and take any parked or stopped vehicle. Cars wait
   for forward to start and support braking and reverse; getting hit knocks you
   down until you get up. Traffic drivers react on foot: polite drivers stop,
-  nervous ones try to drive off, and aggressive ones will run you over.
+  nervous ones try to drive off, and aggressive drivers swerve, accelerate and
+  try to run you over. Press `E` next to a moving car to grab on and trade
+  places with the driver; hold on while they react, or get shaken off.
   Pedestrians react to carjackings and shoves, and you can talk to them or
   shove them with consequences. Free City keeps its usual driving start, and
   `E` also gets out there.
@@ -64,8 +66,8 @@ display/input/persistence layer.
 Arrow/A-D/W-S keys repeat when held for menus, steering, and walking. Esc
 pauses during driving, backs out of menus and settings, resumes a paused
 city/road game, and quits only from the main menu or intro. On foot, press `E`
-next to a parked or stopped car to get in, or near a pedestrian to talk; while
-driving, `E` gets out. In Street Mode on foot, `Ctrl` shoves a nearby
+next to a parked or stopped car to get in, a moving car to grab on, or near a
+pedestrian to talk; while driving, `E` gets out. In Street Mode on foot, `Ctrl` shoves a nearby
 pedestrian. On the
 CardputerZero keyboard the arrow keys are the Fn layer on `F/X/Z/C`; the game
 accepts `F/X/Z/C` directly without Fn as well. In Street Mode, a car stays

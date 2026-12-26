@@ -57,6 +57,10 @@ inline void knockFoot(float vx, float vy) {
 // direction the keys are still held down in (-1, 0, 1).
 void moveFoot(float dt, int turn, int move, int holdTurn = 0, int holdMove = 0) {
   foot.safe = max(0.0f, foot.safe - dt);
+  if (grabTarget >= 0) {   // holding onto a moving car: no walking control
+    syncMeToFoot();
+    return;
+  }
   if (holdTurn != 0) {
     foot.spin += constrain((float)holdTurn - foot.spin, -12.0f * dt, 12.0f * dt);
   } else {
@@ -142,7 +146,7 @@ void hurtPlayer(int n) {
 // ones knock the walker down. Called after the cars have moved.
 void collideFoot(float dt) {
   (void)dt;
-  if (!onFoot) return;
+  if (!onFoot || grabTarget >= 0) return;
   for (int i = 0; i < BODIES; i++) {
     Body &b = bodies[i];
     if (!b.mode) continue;
@@ -214,18 +218,17 @@ struct CarTarget {
   bool found;
   bool roadside;
   int index, cx, cy, k;
-  float x, y;
+  float x, y, speed;
 };
 
-// The nearest stopped body or parked car the walker can get into.
+// The nearest body or parked car within reach.
 CarTarget findCar() {
   CarTarget best = {};
-  float bestD = 0.40f;
+  float bestD = 0.42f;
   for (int i = 0; i < BODIES; i++) {
     const Body &b = bodies[i];
-    if (!b.mode) continue;
+    if (!b.mode || fabsf(b.w) > 0.3f) continue;
     const float speed = hypotf(b.vx + b.c * b.v, b.vy + b.s * b.v);
-    if (speed > 0.10f || fabsf(b.w) > 0.3f) continue;
     const float d = hypotf(b.x - foot.x, b.y - foot.y);
     if (d >= bestD) continue;
     bestD = d;
@@ -234,6 +237,7 @@ CarTarget findCar() {
     best.index = i;
     best.x = b.x;
     best.y = b.y;
+    best.speed = speed;
   }
   const int cx0 = (int)floorf(foot.x), cy0 = (int)floorf(foot.y);
   for (int cy = cy0 - 1; cy <= cy0 + 1; cy++) for (int cx = cx0 - 1; cx <= cx0 + 1; cx++) {
@@ -252,12 +256,20 @@ CarTarget findCar() {
       best.k = k;
       best.x = x;
       best.y = y;
+      best.speed = 0;
     }
   }
   return best;
 }
 
-bool canEnter() { return onFoot && findCar().found; }
+bool canEnter() {
+  const CarTarget t = findCar();
+  return onFoot && t.found && t.speed <= 0.10f;
+}
+bool canGrab() {
+  const CarTarget t = findCar();
+  return onFoot && t.found && t.speed > 0.10f;
+}
 
 // ---------- Talking and shoving -------------------------------------------------
 const char *const TALK_LINES[] = {"HEY THERE!", "NICE DAY!", "WATCH WHERE YOU WALK!", "LOVELY CITY!", "NICE CAR!",
@@ -415,6 +427,8 @@ void exitCar() {
   driveOn = false;
   reversing = false;
   backHeldPrev = false;
+  grabTarget = -1;
+  grabLeft = grabTotal = 0;
   toTurn = 0;
   me.camH = foot.h;
   footCamDist = FOOT_CAMDIST;
@@ -422,14 +436,14 @@ void exitCar() {
   moveCamera(1.0f);
 }
 
-void enterBody(int idx) {
+void enterBody(int idx, bool moving = false) {
   Body b = bodies[idx];
   if (!b.mode) return;
   if (b.mode == DRIVES || b.mode == CHASES) ejectDriver(b);
   me.x = b.x;
   me.y = b.y;
   me.h = wrapAngle(b.h);
-  me.v = 0;
+  me.v = moving ? b.v : 0;
   me.turn = 0;
   mePaint = b.paint;
   toTurn = 0;
@@ -437,8 +451,10 @@ void enterBody(int idx) {
   foot = {};
   onFoot = false;
   footStep = 0;
+  grabTarget = -1;
+  grabLeft = grabTotal = 0;
   mtz_audio::play(mtz_audio::Sfx::DOOR);
-  driveOn = false;
+  driveOn = moving && b.v > 0.05f;
   reversing = false;
   backHeldPrev = false;
   setCameraHeight(CAR_CAMH);
@@ -456,19 +472,81 @@ void enterRoadside(int cx, int cy, int k) {
   enterBody((int)(p - bodies));
 }
 
-// E while driving: get out. E while walking: take the nearest stopped car.
+// ---------- Moving-car trade --------------------------------------------------------
+void beginGrab(int idx) {
+  const Body &b = bodies[idx];
+  if (!b.mode) return;
+  grabTarget = idx;
+  grabTotal = b.driver == POLITE ? 0.25f : b.driver == NERVOUS ? 0.42f : 0.45f;
+  grabLeft = grabTotal;
+  foot.go = foot.spin = foot.v = 0;
+  foot.down = false;
+  mtz_audio::play(mtz_audio::Sfx::DOOR);
+}
+
+void updateGrab(float dt) {
+  if (grabTarget < 0) return;
+  if (grabTarget >= BODIES || !bodies[grabTarget].mode) {
+    grabTarget = -1;
+    grabLeft = 0;
+    return;
+  }
+  Body &b = bodies[grabTarget];
+  const float side = 0.18f;
+  float fx = b.x + b.s * side, fy = b.y - b.c * side;
+  if (closed(fx, fy)) {
+    fx = b.x - b.s * side;
+    fy = b.y + b.c * side;
+  }
+  if (closed(fx, fy)) {
+    fx = b.x;
+    fy = b.y;
+  }
+  foot.x = fx;
+  foot.y = fy;
+  foot.h = wrapAngle(b.h);
+  foot.dir = (uint8_t)((int)lroundf(foot.h / QUARTER_TURN) & 3);
+  foot.v = 0;
+  foot.go = foot.spin = 0;
+  syncMeToFoot();
+  const float breakSpeed = b.driver == AGGRESSIVE ? 0.52f : b.driver == NERVOUS ? 0.60f : 0.80f;
+  if (b.v > breakSpeed) {   // the driver shook the walker off
+    const float vx = b.vx + b.c * b.v, vy = b.vy + b.s * b.v;
+    grabTarget = -1;
+    grabLeft = 0;
+    knockFoot(vx, vy);
+    hurtPlayer(1);
+    foot.safe = 1.2f;
+    return;
+  }
+  grabLeft -= dt;
+  if (grabLeft <= 0) {
+    const int idx = grabTarget;
+    grabTarget = -1;
+    grabLeft = grabTotal = 0;
+    enterBody(idx, true);
+  }
+}
+
+// E while driving: get out. E while walking: take a stopped car, grab a moving
+// one, or talk to a nearby pedestrian.
 void useVehicle() {
   if (!onFoot) {
     exitCar();
     return;
   }
+  if (grabTarget >= 0) return;
   const CarTarget t = findCar();
   if (!t.found) {
     talkNearby();
     return;
   }
-  if (t.roadside) enterRoadside(t.cx, t.cy, t.k);
-  else enterBody(t.index);
+  if (t.roadside) {
+    enterRoadside(t.cx, t.cy, t.k);
+    return;
+  }
+  if (t.speed <= 0.10f) enterBody(t.index);
+  else beginGrab(t.index);
 }
 
 // Put the walker at the safe-house door (or the starting corner).

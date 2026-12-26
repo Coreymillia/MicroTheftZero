@@ -18,6 +18,8 @@ void reset() {          // a new game
   driveOn = false;
   health = MAX_HEALTH;
   outFor = 0;
+  grabTarget = -1;
+  grabLeft = grabTotal = 0;
   carImpounded = false;
   impoundedPaint = 0;
   speechText = nullptr;
@@ -98,7 +100,10 @@ void update(float dt, int clicks = 0, int turn = 0, int move = 0, int holdTurn =
   moveBodies(dt);
   moveFallen(dt);
   bumps();
-  if (onFoot) collideFoot(dt);
+  if (onFoot) {
+    updateGrab(dt);
+    if (onFoot && grabTarget < 0) collideFoot(dt);
+  }
   coolDown(dt);
   moveCoins(dt);
   movePeople(dt);
