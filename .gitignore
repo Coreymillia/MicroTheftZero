@@ -1,14 +1,4 @@
-# Build output
 build/
-
-# Environment files (keep the example file)
-.env
-.env.*
-!.env.example
-
-# Logs
-*.log
-
-# Editor and OS files
-.DS_Store
-Thumbs.db
+.cache/
+dist/
+*.deb
