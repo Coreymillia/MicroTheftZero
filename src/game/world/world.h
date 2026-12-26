@@ -15,6 +15,8 @@ void reset() {          // a new game
   foot = {};
   manualDrive = false;
   driveOn = false;
+  speechText = nullptr;
+  speechLeft = 0;
   reversing = false;
   backHeldPrev = false;
   setCameraHeight(CAR_CAMH);
@@ -39,6 +41,10 @@ void init() {           // once, after the start
 
 void update(float dt, int clicks = 0, int turn = 0, int move = 0, int holdTurn = 0, int holdMove = 0, bool boost = false) {
   me.t += dt;
+  if (speechLeft > 0) {
+    speechLeft -= dt;
+    if (speechLeft <= 0) speechText = nullptr;
+  }
   if (caughtFor > 0) {  // everything stands still, only the message and the sky move
     me.v = 0;
     moveSky(dt, rnd());

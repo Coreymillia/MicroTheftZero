@@ -159,6 +159,10 @@ public:
                             case SDLK_m:
                                 action = mtz_input::Action::Map;
                                 return true;
+                            case SDLK_LCTRL:
+                            case SDLK_RCTRL:
+                                action = mtz_input::Action::Shove;
+                                return true;
                             case SDLK_RETURN:
                             case SDLK_KP_ENTER:
                             case SDLK_SPACE:
@@ -275,6 +279,7 @@ std::vector<ScriptEvent> parse_script(const char* text) {
             else if (name == "use") events.push_back({frame, mtz_input::Action::Use});
             else if (name == "boost") events.push_back({frame, mtz_input::Action::Boost});
             else if (name == "map") events.push_back({frame, mtz_input::Action::Map});
+            else if (name == "shove") events.push_back({frame, mtz_input::Action::Shove});
             else if (name == "press") events.push_back({frame, mtz_input::Action::Press});
             else if (name == "back") events.push_back({frame, mtz_input::Action::Back});
         }

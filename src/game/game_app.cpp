@@ -88,11 +88,13 @@ void updateCity(float dt, int clicks, int turn = 0, int move = 0, int holdTurn =
 }
 
 void useCityAction() { world::useVehicle(); }
+void useShoveAction() { world::shoveNearby(); }
 
 void drawCityPrompt() {
     const char *msg = nullptr;
     if (world::onFoot) {
         if (world::canEnter()) msg = "E ENTER CAR";
+        else if (world::canTalk()) msg = "E TALK  CTRL SHOVE";
     } else if (ride == STREET_MODE) {
         msg = "E GET OUT";
     }
@@ -104,6 +106,20 @@ void drawCityPrompt() {
     gfx->drawRoundRect(x, y, w, 12, 6, C(0xff3ea5));
     gfx->setTextColor(C(0xffffff));
     gfx->setCursor(x + 5, y + 3);
+    gfx->print(msg);
+}
+
+void drawSpeech() {
+    if (!world::speechText || world::speechLeft <= 0) return;
+    const char *msg = world::speechText;
+    gfx->setTextSize(2);
+    const int tw = (int)strlen(msg) * 12;
+    const int w = min(screen::w - 8, tw + 16);
+    const int x = screen::cx - w / 2, y = screen::h - 46;
+    gfx->fillRoundRect(x, y, w, 20, 10, C(0x0a0014));
+    gfx->drawRoundRect(x, y, w, 20, 10, C(0xff3ea5));
+    gfx->setTextColor(C(0xffffff));
+    gfx->setCursor(screen::cx - tw / 2, y + 3);
     gfx->print(msg);
 }
 
@@ -176,7 +192,9 @@ void beginCity() {}
 void drawCity(bool) {}
 void updateCity(float, int, int = 0, int = 0, int = 0, int = 0, bool = false) {}
 void useCityAction() {}
+void useShoveAction() {}
 void drawCityPrompt() {}
+void drawSpeech() {}
 void drawBoostMeter() {}
 void cruiseCity(float) {}
 void startCity(bool = false) {}
@@ -388,6 +406,7 @@ void game_loop() {
     bool boost = mtz_input::take_boost();
     bool mapKey = mtz_input::take_map();
     bool use = mtz_input::take_use();
+    bool shove = mtz_input::take_shove();
     bool press = board::takePress();
     bool back = mtz_input::take_back();
     uint32_t ms = millis();
@@ -552,9 +571,11 @@ void game_loop() {
                 clicks = 0;
             }
             if (use) useCityAction();
+            if (shove) useShoveAction();
             updateCity(dt, clicks, turn, move, holdTurn, holdMove, boost);
             drawCity(true);
             drawCityPrompt();
+            drawSpeech();
             drawBoostMeter();
             break;
         case Mode::CityPaused:

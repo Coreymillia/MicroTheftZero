@@ -236,6 +236,56 @@ CarTarget findCar() {
 
 bool canEnter() { return onFoot && findCar().found; }
 
+// ---------- Talking and shoving -------------------------------------------------
+const char *const TALK_LINES[] = {"HEY THERE!", "NICE DAY!", "WATCH WHERE YOU WALK!", "LOVELY CITY!", "NICE CAR!",
+                                  "I'M WALKING HERE!", "WHAT A DAY!", "SEE YOU AROUND.", "STAY OUT OF TROUBLE."};
+const char *const POLICE_LINES[] = {"MOVE ALONG.", "STAY OUT OF TROUBLE.", "I'M WATCHING YOU."};
+const char *const EJECTED_LINES[] = {"THAT WAS MY CAR!", "GIVE IT BACK!", "YOU'LL PAY FOR THAT!", "I'M CALLING THE COPS!"};
+const char *const SHOVE_LINES[] = {"OW! HELP!", "HEY! STOP THAT!", "POLICE!", "WHAT IS WRONG WITH YOU?", "HELP!"};
+const char *const JACKED_LINES[] = {"THAT WAS MY CAR!", "HEY! COME BACK!", "I'M CALLING THE COPS!", "STOP! THIEF!"};
+
+const char *pickLine(const char *const *lines, int count) { return lines[(rnd() >> 8) % count]; }
+
+inline Person *nearPerson(float reach = 0.42f) {
+  if (!onFoot) return nullptr;
+  Person *best = nullptr;
+  float bestD = reach;
+  for (auto &p : people) {
+    if (!p.mood || p.mood == LIES) continue;
+    const float d = hypotf(p.x - foot.x, p.y - foot.y);
+    if (d >= bestD) continue;
+    bestD = d;
+    best = &p;
+  }
+  return best;
+}
+
+bool canTalk() { return onFoot && nearPerson() != nullptr; }
+
+void talkNearby() {
+  if (!onFoot) return;
+  Person *p = nearPerson();
+  if (!p) return;
+  if (isPolice(p->who)) say(pickLine(POLICE_LINES, sizeof POLICE_LINES / sizeof *POLICE_LINES));
+  else if (p->ejected) say(pickLine(EJECTED_LINES, sizeof EJECTED_LINES / sizeof *EJECTED_LINES));
+  else say(pickLine(TALK_LINES, sizeof TALK_LINES / sizeof *TALK_LINES));
+}
+
+void shoveNearby() {
+  if (!onFoot || foot.down) return;
+  Person *p = nearPerson();
+  if (!p) return;
+  const float dx = p->x - foot.x, dy = p->y - foot.y;
+  const float d = max(0.01f, hypotf(dx, dy));
+  knock(*p, dx / d * 0.65f, dy / d * 0.65f);
+  say(pickLine(SHOVE_LINES, sizeof SHOVE_LINES / sizeof *SHOVE_LINES));
+  addStars(isPolice(p->who) ? 2 : 1);
+  for (auto &o : people) {
+    if (!o.mood || &o == p) continue;
+    if (hypotf(o.x - p->x, o.y - p->y) < 1.4f) o.scared = max(o.scared, 2.2f);
+  }
+}
+
 // A driver who is taken out of a car becomes a pedestrian walking away.
 void ejectDriver(const Body &b) {
   Person *slot = nullptr;
@@ -277,7 +327,13 @@ void ejectDriver(const Body &b) {
   mark(p);
   findWay(p);
   p.scared = 1.5f;
+  p.ejected = true;
   *slot = p;
+  for (auto &o : people) {
+    if (!o.mood || &o == slot) continue;
+    if (hypotf(o.x - b.x, o.y - b.y) < 1.2f) o.scared = max(o.scared, 2.2f);
+  }
+  if ((rnd() & 3) != 0) say(pickLine(JACKED_LINES, sizeof JACKED_LINES / sizeof *JACKED_LINES));
 }
 
 // The car the player is driving turns into a parked body, and the walker
@@ -379,7 +435,10 @@ void useVehicle() {
     return;
   }
   const CarTarget t = findCar();
-  if (!t.found) return;
+  if (!t.found) {
+    talkNearby();
+    return;
+  }
   if (t.roadside) enterRoadside(t.cx, t.cy, t.k);
   else enterBody(t.index);
 }

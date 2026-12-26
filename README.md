@@ -19,8 +19,10 @@ display/input/persistence layer.
   of the car, walk around, and take any parked or stopped vehicle. Cars wait
   for forward to start and support braking and reverse; getting hit knocks you
   down until you get up. Traffic drivers react on foot: polite drivers stop,
-  nervous ones try to drive off, and aggressive ones will run you over. Free
-  City keeps its usual driving start, and `E` also gets out there.
+  nervous ones try to drive off, and aggressive ones will run you over.
+  Pedestrians react to carjackings and shoves, and you can talk to them or
+  shove them with consequences. Free City keeps its usual driving start, and
+  `E` also gets out there.
 - **Full-width menus and overlays:** explicit WIDE layout entries for the intro,
   loading screen, main menu, how-to pages, settings, view panel, pause menus,
   end screens, and 2D/3D road cameras.
@@ -39,7 +41,8 @@ display/input/persistence layer.
 | --- | --- |
 | Drive / steer / change lanes | Left / Right arrows, A / D, or W / S |
 | Walk (Street Mode) | W / S or F / X to walk, A / D or Z / C to turn (arrow keys also work) |
-| Enter or leave a vehicle | E |
+| Use / talk / enter or leave a vehicle | E |
+| Shove (Street Mode) | Ctrl |
 | Boost (in the city) | Shift |
 | Map (free city) | M |
 | Select / pause / confirm | Enter or Space |
@@ -48,7 +51,9 @@ display/input/persistence layer.
 Arrow/A-D/W-S keys repeat when held for menus, steering, and walking. Esc
 pauses during driving, backs out of menus and settings, resumes a paused
 city/road game, and quits only from the main menu or intro. On foot, press `E`
-next to a parked or stopped car to get in; while driving, `E` gets out. On the
+next to a parked or stopped car to get in, or near a pedestrian to talk; while
+driving, `E` gets out. In Street Mode on foot, `Ctrl` shoves a nearby
+pedestrian. On the
 CardputerZero keyboard the arrow keys are the Fn layer on `F/X/Z/C`; the game
 accepts `F/X/Z/C` directly without Fn as well. In Street Mode, a car stays
 stopped after you get in: press forward (`W`, `F`, or Up) to start driving and

@@ -93,6 +93,14 @@ inline uint32_t rnd() {
   return r ^ r >> 15;
 }
 
+// What somebody last said, and how long the bubble stays on screen.
+const char *speechText = nullptr;
+float speechLeft = 0;
+inline void say(const char *text, float t = 2.2f) {
+  speechText = text;
+  speechLeft = t;
+}
+
 inline bool isSet(const uint8_t *bits, int key) { return bits[key >> 3] >> (key & 7) & 1; }
 inline void setBit(uint8_t *bits, int key, bool on) {
   if (on) bits[key >> 3] |= 1 << (key & 7);

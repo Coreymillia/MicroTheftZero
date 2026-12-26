@@ -15,7 +15,7 @@ struct Person {
   float x, y, up, vx, vy, vup;     // up: height above the ground
   Mood mood;
   uint8_t who, dir;
-  bool crossing, noticed;
+  bool crossing, noticed, ejected;   // ejected: was pulled out of a car
   float off, speed, walked, t, scared, wait;   // off: how far from the middle of the street
   Corner from, to;
   int ix, iy;                      // the place in 1/1024 cell, for quick checks
