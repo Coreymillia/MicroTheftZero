@@ -2,7 +2,7 @@
 include(GNUInstallDirs)
 
 set(APP_DISPLAY_NAME "MicroTheft" CACHE STRING "Human-readable application name used by launchers and package filename")
-set(APP_DEBIAN_REVISION "m5stack1" CACHE STRING "Debian package revision/vendor suffix")
+set(APP_DEBIAN_REVISION "rev1" CACHE STRING "Debian package revision/vendor suffix")
 set(APP_DEBIAN_ARCHITECTURE "arm64" CACHE STRING "Debian package architecture")
 set(APP_MAINTAINER "Corey Millia <coreymillia@gmail.com>" CACHE STRING "Debian package maintainer")
 set(APP_PACKAGE_DESCRIPTION "CardputerZero driving game: free city, 3D road and top-down road" CACHE STRING "Debian package summary")
@@ -42,6 +42,9 @@ if(APP_INSTALL_SYSTEMD_SERVICE)
 endif()
 
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/README.md"
+    DESTINATION "${CMAKE_INSTALL_DOCDIR}"
+)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
     DESTINATION "${CMAKE_INSTALL_DOCDIR}"
 )
 

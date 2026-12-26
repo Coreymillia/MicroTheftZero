@@ -4,7 +4,7 @@
   "version": "0.2.0",
   "description": "Tiny open-city driving game for CardputerZero",
   "store": {
-    "summary": "Drive through a tiny open city, a chase-camera road, and a top-down road on CardputerZero",
+    "summary": "Drive a tiny open city and 3D road on CardputerZero",
     "description": "Micro Theft is a tiny open-city driving game converted from ESP32 to CardputerZero. Explore a free city rendered natively at 320x170 with streets, traffic, police, wanted stars, and coins, or play the three-lane road in chase-camera 3D and top-down 2D views. Includes day/night and weather settings, how-to-play pages, menus, persistent settings, battery status, and keyboard controls.",
     "categories": [
       "Games"
@@ -34,5 +34,6 @@
       "background_service": false,
       "external_display": false
     }
-  }
+  },
+  "bin_name": "microtheft"
 }
