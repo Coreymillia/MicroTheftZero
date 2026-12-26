@@ -29,8 +29,12 @@ display/input/persistence layer.
   foot: an arcade with Tetris vs CPU, a paint shop (5 coins per color change),
   a diner (3 coins restores health), a safe house that clears wanted stars and
   refills boost, and an impound lot to reclaim a car taken when caught while
-  driving. Street Mode has 5 health pips; being run over costs one, and at zero
-  you wake at the safe house after losing half your coins.
+  driving. The arcade's Tetris vs CPU includes a ghost piece for your
+  playfield. Street Mode has 5 health pips; being run over costs one, and at
+  zero you wake at the safe house after losing half your coins.
+- **Beach props:** dry beach sand has umbrellas, chairs, towels, and balls.
+  Walk into them in Street Mode to push chairs and umbrellas around, roll or
+  kick balls, and walk over towels.
 - **Full-width menus and overlays:** explicit WIDE layout entries for the intro,
   loading screen, main menu, how-to pages, settings, view panel, pause menus,
   end screens, and 2D/3D road cameras.
@@ -45,11 +49,13 @@ display/input/persistence layer.
   tunes (chill and upbeat), with Sound and Radio toggles in Settings. Desktop
   uses SDL2 audio; the device uses ALSA through `libasound` with graceful
   fallback when no device opens. Radio playback uses three streaming presets
-  (Rock, Rap, Country) started with the system `ffplay` player while in a car;
-  if a stream is unavailable it falls back to the built-in chill/upbeat loops.
-  `R` toggles the radio off/on (sound effects only), and `T` cycles the station
-  while driving. Volume and mute are adjusted in game with `Fn+A` (mute),
-  `Fn+S` (down), and `Fn+D` (up) and are remembered between runs; the desktop
+  started with the system `ffplay` player while in a car: **Rock** (Radio
+  Paradise Rock), **Rap** (RPR1 Hip Hop), and **Country** (181.FM Kickin'
+  Country). If the network or a stream is unavailable it falls back to the
+  built-in chill/upbeat loops. `R` toggles the radio off/on (sound effects
+  only), and `T` cycles stations while driving; the selected station is
+  remembered. Volume and mute are adjusted in game with `Fn+A` (mute), `Fn+S`
+  (down), and `Fn+D` (up) and are remembered between runs; the desktop
   emulator uses `0`, `-`, `=`, and `T` for the same controls.
 - **Persistent settings:** file-backed `Preferences` replacement under
   `$XDG_CONFIG_HOME/microtheft/` (or `~/.config/microtheft/`).
@@ -65,7 +71,7 @@ display/input/persistence layer.
 | Boost (in the city) | Shift |
 | Map (free city) | M |
 | Toggle radio | R |
-| Cycle radio station | T |
+| Cycle radio station (in car) | T |
 | Volume / mute (device) | Fn+A mute, Fn+S down, Fn+D up |
 | Select / pause / confirm | Enter or Space |
 | Back / resume / quit from main menu | Esc or Backspace |
@@ -109,9 +115,9 @@ The packaged artifact is written to `dist/` (current version: `0.2.1`,
 | `src/game/` | Ported game headers: rules, 2D/3D road views, native wide free city, menus, sprites, venue overlays (`venues.h`) |
 | `src/game/game_app.cpp` | The original sketch loop adapted to a cooperative CardputerZero tick |
 | `src/game/boards/cardputerzero.h` | Board hooks, main RGB565 canvas, city presentation, battery hook |
-| `src/game/world/` | Free-city engine: renderer, traffic, people, driver traits, foot mode, doors/venues (`doors.h`) |
+| `src/game/world/` | Free-city engine: renderer, traffic, people, driver traits, foot mode, doors/venues (`doors.h`), beach props (`beach.h`) |
 | `src/compat/` | Arduino, `Arduino_GFX`, `Preferences`, timing, and random shims |
-| `src/platform/` | Keyboard input, audio (`mtz_audio`), battery sysfs reader, shared screen/framebuffer |
+| `src/platform/` | Keyboard input, synthesized audio (`mtz_audio`), ffplay stream radio (`mtz_stream`), battery sysfs reader, shared screen/framebuffer |
 | `src/app/` | LVGL display/desktop emulator lifecycle |
 | `tools/make_icon.py` | Generates the 256x256 game icon |
 | `game-main/` | Original ESP32 Arduino project, kept unchanged for reference |

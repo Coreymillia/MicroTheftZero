@@ -88,6 +88,16 @@ float shoreAt(float x, float y, float *nx = nullptr, float *ny = nullptr) {
   return ((q[0] * (1 - u) + q[1] * u) * (1 - v) + (q[65] * (1 - u) + q[66] * u) * v) / 16;
 }
 
+// Distance beyond the end of the sand, in cells; negative = dry beach sand.
+inline float greenAt(float x, float y) {
+  x = constrain(x, 0.0f, MAP - 0.01f);
+  y = constrain(y, 0.0f, MAP - 0.01f);
+  const int cx = (int)x, cy = (int)y;
+  const float u = x - cx, v = y - cy;
+  const int8_t *q = green + cy * 65 + cx;
+  return ((q[0] * (1 - u) + q[1] * u) * (1 - v) + (q[65] * (1 - u) + q[66] * u) * v) / 16;
+}
+
 const float DRY = 0.06f;   // this far from the water everybody stops
 inline bool solid(float x, float y) { return houseAt((int)floorf(x), (int)floorf(y)); }
 inline bool wet(float x, float y) {

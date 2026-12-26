@@ -4,6 +4,7 @@
 #include "crashes.h"
 #include "people.h"
 #include "doors.h"
+#include "beach.h"
 #include "hud.h"
 #include "foot.h"
 
@@ -29,6 +30,7 @@ void reset() {          // a new game
   setCameraHeight(CAR_CAMH);
   startSky();
   placeRoadside();
+  placeBeach();
   placeCar();
   placeTraffic();
   placePolice();
@@ -99,6 +101,7 @@ void update(float dt, int clicks = 0, int turn = 0, int move = 0, int holdTurn =
   movePolice(dt);
   moveBodies(dt);
   moveFallen(dt);
+  moveBeach(dt);
   bumps();
   if (onFoot) {
     updateGrab(dt);

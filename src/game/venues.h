@@ -279,13 +279,23 @@ void drawTile(int x, int y, int color) {
   gfx->fillRect(x, y, CELL, CELL, PIECE_COLS[color]);
   gfx->fillRect(x + 1, y + 1, CELL - 2, 1, C(0xffffff));
 }
-void drawBoard(const TP &p, int bx) {
+void drawBoard(const TP &p, int bx, bool ghost = false) {
   gfx->fillRect(bx, BY, BW, BH, C(0x14082a));
   for (int r = 1; r < AR; r++) gfx->fillRect(bx, BY + r * CELL, BW, 1, C(0x2a1240));
   for (int c = 1; c < AC; c++) gfx->fillRect(bx + c * CELL, BY, 1, BH, C(0x2a1240));
   for (int r = 0; r < AR; r++) for (int c = 0; c < AC; c++) {
     const int v = p.board[r * AC + c];
     if (v) drawTile(bx + c * CELL, BY + r * CELL, v - 1);
+  }
+  if (ghost && !p.over && p.type >= 0) {
+    const int gy = landingY(p, p.type, p.rot, p.x);
+    for (int i = 0; i < 4; i++) {
+      int px, py;
+      pieceCell(p.type, p.rot, i, px, py);
+      const int x = p.x + px, y = gy + py;
+      if (x >= 0 && x < AC && y >= 0 && y < AR)
+        gfx->drawRect(bx + x * CELL, BY + y * CELL, CELL, CELL, PIECE_COLS[p.type]);
+    }
   }
   if (!p.over && p.type >= 0)
     for (int i = 0; i < 4; i++) {
@@ -300,8 +310,8 @@ void renderArcade() {
   txtc("ARCADE  TETRIS VS CPU", 160, 3, C(0xff3ea5));
   txtc("YOU", HX + BW / 2, 13, C(0xffffff));
   txtc("CPU", CX + BW / 2, 13, C(0xffffff));
-  drawBoard(human, HX);
-  drawBoard(cpu, CX);
+  drawBoard(human, HX, true);
+  drawBoard(cpu, CX, false);
   for (int side = 0; side < 2; side++) {
     const TP &p = side ? cpu : human;
     const int x = side ? 260 : 4;

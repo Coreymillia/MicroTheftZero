@@ -4,8 +4,8 @@
   "version": "0.2.1",
   "description": "Tiny open-city driving and street-life game for CardputerZero",
   "store": {
-    "summary": "Drive, walk, and explore a tiny open city on CardputerZero",
-    "description": "Micro Theft is a tiny open-city driving and street-life game converted from ESP32 to CardputerZero. Explore a free city rendered natively at 320x170 with streets, traffic, police, wanted stars, and coins, or play the three-lane road in chase-camera 3D and top-down 2D views. Street Mode adds walking, vehicle swapping, driver personalities, moving-car grabs, pedestrian chats and shoves, health, a diner, paint shop, safe house, impound lot, and an arcade with Tetris vs CPU. Includes synthesized sound effects, local music loops, and streaming radio presets (Rock, Rap, and Country) with station cycling, plus day/night and weather settings, persistent settings, battery status, and keyboard controls.",
+    "summary": "Drive, walk, and tune the radio in a tiny open city on CardputerZero",
+    "description": "Micro Theft is a tiny open-city driving and street-life game converted from ESP32 to CardputerZero. Explore a free city rendered natively at 320x170 with streets, traffic, police, wanted stars, and coins, or play the three-lane road in chase-camera 3D and top-down 2D views. Street Mode adds walking, vehicle swapping, driver personalities, moving-car grabs, pedestrian chats and shoves, health, a diner, paint shop, safe house, impound lot, an arcade with Tetris vs CPU (with a ghost piece), and interactive beach props (umbrellas, chairs, towels, and balls). Includes synthesized sound effects, local music loops, and streaming radio presets (Rock, Rap, and Country) with station cycling, plus day/night and weather settings, persistent settings, battery status, and keyboard controls.",
     "categories": [
       "Games"
     ],

@@ -118,7 +118,7 @@ HOT void drawStack(int cx, int base, int r, int n, int z8) {   // coins lying on
 }
 
 // ---------- From far to near -------------------------------------------------------------
-enum Kind : uint8_t { T_PALM, T_LAMP, T_CAR, T_BODY, T_FALLEN, T_PERSON, T_COIN, T_DROP, T_ME, T_FOOT, T_DOOR };
+enum Kind : uint8_t { T_PALM, T_LAMP, T_CAR, T_BODY, T_FALLEN, T_PERSON, T_COIN, T_DROP, T_ME, T_FOOT, T_DOOR, T_BEACH };
 struct Thing {
   int32_t z, x, wx, wy;    // as the camera sees it, and its place in 1/4096 cell
   Kind kind;
@@ -159,6 +159,50 @@ void addRoadside() {   // what stands and lies around a point ahead of the camer
       const Roadside r = roadside(cx, cy, k);
       if (r.post) addThing(r.postX, r.postY, r.lamp ? T_LAMP : T_PALM);
       if (r.car) addThing(r.carX, r.carY, T_CAR, r.paint, r.c * 16384, r.s * 16384);
+    }
+  }
+}
+
+// Beach props: umbrella, chair, towel or ball.
+HOT void drawBeachProp(const BeachProp &p, int32_t k, int sx, int base, int z8) {
+  if (!p.active) return;
+  const int up = max<int>(2, (k * 150 / 1000 + 128) >> 8);
+  switch (p.kind) {
+    case B_UMBRELLA: {
+      const int h = max<int>(4, (k * 230 / 1000 + 128) >> 8);
+      const int pw = max<int>(1, h / 18);
+      rect(sx - pw, base - h, sx + pw, base, C_POLE, z8);
+      const int rx = max<int>(2, h * 7 / 10), ry = max<int>(1, h / 5);
+      const uint8_t col1 = (p.key & 1) ? C_TAIL : C_YEL;
+      const uint8_t col2 = (p.key & 1) ? C_YEL : C_WHITE;
+      disc(sx, base - h, rx, ry, col1, z8);
+      disc(sx, base - h - 1, rx * 2 / 3, ry, col2, z8);
+      disc(sx, base - h - 2, rx / 3, max<int>(1, ry / 2), col1, z8);
+      break;
+    }
+    case B_CHAIR: {
+      const int h = max<int>(3, up / 2), w = max<int>(2, up * 2 / 3);
+      const uint8_t col = (p.key & 2) ? C_MINT : C_BLUE;
+      rect(sx - w, base - h, sx + w, base - h / 3, col, z8);
+      rect(sx - w, base - h - h / 2, sx - w + max<int>(1, w / 3), base - h / 2, C_WHITE, z8);
+      rect(sx - w, base - h / 3, sx - w + 1, base, C_POLE, z8);
+      rect(sx + w - 1, base - h / 3, sx + w, base, C_POLE, z8);
+      break;
+    }
+    case B_TOWEL: {
+      const int w = max<int>(3, (k * 90 / 1000 + 128) >> 8);
+      const int h = max<int>(1, (k * 20 / 1000 + 128) >> 8);
+      const uint8_t col = (p.key & 2) ? C_PINK : C_LILAC;
+      disc(sx, base - h, w, h, col, z8);
+      disc(sx, base - h, w * 2 / 3, max<int>(1, h / 2), C_WHITE, z8);
+      break;
+    }
+    case B_BALL: {
+      const int r = max<int>(2, (k * 38 / 1000 + 128) >> 8);
+      disc(sx, base - r, r, r, C_YEL, z8);
+      disc(sx - r / 3, base - r - r / 4, max<int>(1, r / 3), max<int>(1, r / 3), C_TAIL, z8);
+      disc(sx + r / 3, base - r + r / 4, max<int>(1, r / 3), max<int>(1, r / 3), C_BLUE, z8);
+      break;
     }
   }
 }
@@ -246,6 +290,7 @@ HOT void drawThing(const Thing &t) {
     case T_PERSON: drawPerson(people[t.idx], t.x, t.z, k); break;
     case T_FOOT: drawFoot(t.x, t.z, k); break;
     case T_DOOR: drawDoorSign(t, k, sx, base, z8); break;
+    case T_BEACH: drawBeachProp(beachProps[t.idx], k, sx, base, z8); break;
     case T_COIN:
       disc(sx, base - 1, max(1, coinR * 3 / 4), max(1, coinR / 5), C_BLACK, z8);
       drawSpinning(sx, base - (k * 15 >> 16) - coinR / 2, coinR, coinTurn(t.idx), z8);
@@ -276,6 +321,9 @@ void drawThings() {
   for (int i = 0; i < DROPS; i++) if (drops[i].n) addAt(drops[i].x, drops[i].y, T_DROP, i);
   for (int i = 0; i < venueCount; i++)
     addThing((int32_t)(venues[i].x * 4096), (int32_t)(venues[i].y * 4096), T_DOOR, venues[i].kind, 0, 0, 700);
+  for (int i = 0; i < BEACH_MAX; i++)
+    if (beachProps[i].active)
+      addThing((int32_t)(beachProps[i].x * 4096), (int32_t)(beachProps[i].y * 4096), T_BEACH, i, 0, 0, 250);
   if (onFoot)
     addThing((int32_t)(foot.x * 4096), (int32_t)(foot.y * 4096), T_FOOT, 0, 0, 0, 400);
   else
