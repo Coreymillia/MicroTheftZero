@@ -3,6 +3,7 @@
 // uses this file.
 #include "crashes.h"
 #include "people.h"
+#include "doors.h"
 #include "hud.h"
 #include "foot.h"
 
@@ -32,6 +33,7 @@ void reset() {          // a new game
 void init() {           // once, after the start
   rndState = esp_random() | 1;
   buildMap();
+  placeVenues();
   makeTables();
   makePalm();
   makeClouds();

@@ -23,6 +23,9 @@ display/input/persistence layer.
   Pedestrians react to carjackings and shoves, and you can talk to them or
   shove them with consequences. Free City keeps its usual driving start, and
   `E` also gets out there.
+- **Venue doorways:** marked signs near the start open simple venue overlays on
+  foot: an arcade with Tetris vs CPU, a paint shop (5 coins per color change),
+  and a safe house that clears wanted stars and refills boost.
 - **Full-width menus and overlays:** explicit WIDE layout entries for the intro,
   loading screen, main menu, how-to pages, settings, view panel, pause menus,
   end screens, and 2D/3D road cameras.

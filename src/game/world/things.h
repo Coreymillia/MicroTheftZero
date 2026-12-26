@@ -118,7 +118,7 @@ HOT void drawStack(int cx, int base, int r, int n, int z8) {   // coins lying on
 }
 
 // ---------- From far to near -------------------------------------------------------------
-enum Kind : uint8_t { T_PALM, T_LAMP, T_CAR, T_BODY, T_FALLEN, T_PERSON, T_COIN, T_DROP, T_ME, T_FOOT };
+enum Kind : uint8_t { T_PALM, T_LAMP, T_CAR, T_BODY, T_FALLEN, T_PERSON, T_COIN, T_DROP, T_ME, T_FOOT, T_DOOR };
 struct Thing {
   int32_t z, x, wx, wy;    // as the camera sees it, and its place in 1/4096 cell
   Kind kind;
@@ -160,6 +160,31 @@ void addRoadside() {   // what stands and lies around a point ahead of the camer
       if (r.post) addThing(r.postX, r.postY, r.lamp ? T_LAMP : T_PALM);
       if (r.car) addThing(r.carX, r.carY, T_CAR, r.paint, r.c * 16384, r.s * 16384);
     }
+  }
+}
+
+// A standing sign at a venue doorway, so the door is easy to spot from the street.
+void drawDoorSign(const Thing &t, int32_t k, int sx, int base, int z8) {
+  const int hh = max<int>(7, (k * 200 / 1000 + 128) >> 8);
+  const int ww = max<int>(5, hh * 2 / 3);
+  const int x0 = sx - ww / 2, y0 = base - hh;
+  rect(x0 - 1, y0 - 1, x0 + ww + 1, base + 1, C_BLACK, z8);
+  if (t.idx == V_ARCADE) {
+    rect(x0, y0, x0 + ww, base, C_GLASS, z8);
+    const int q = max<int>(2, ww / 2);
+    rect(x0 + 1, y0 + 1, x0 + q, y0 + q, C_SIREN, z8);
+    rect(x0 + q, y0 + 1, x0 + ww - 1, y0 + q, C_YEL, z8);
+    rect(x0 + 1, y0 + q, x0 + q, base - 1, C_PINK, z8);
+    rect(x0 + q, y0 + q, x0 + ww - 1, base - 1, C_MINT, z8);
+  } else if (t.idx == V_PAINT) {
+    const int third = max<int>(1, ww / 3);
+    rect(x0, y0, x0 + third, base, C_PINK, z8);
+    rect(x0 + third, y0, x0 + 2 * third, base, C_BLUE, z8);
+    rect(x0 + 2 * third, y0, x0 + ww, base, C_YEL, z8);
+  } else {
+    rect(x0, y0, x0 + ww, base, C_WHITE, z8);
+    rect(x0, y0, x0 + ww, y0 + max<int>(2, hh / 3), C_MINT, z8);
+    rect(x0 + ww / 2 - 1, y0 + hh / 2, x0 + ww / 2 + 1, base, C_GLASS, z8);
   }
 }
 
@@ -211,6 +236,7 @@ HOT void drawThing(const Thing &t) {
     case T_LAMP: drawLamp(sx, base, k, z8); break;
     case T_PERSON: drawPerson(people[t.idx], t.x, t.z, k); break;
     case T_FOOT: drawFoot(t.x, t.z, k); break;
+    case T_DOOR: drawDoorSign(t, k, sx, base, z8); break;
     case T_COIN:
       disc(sx, base - 1, max(1, coinR * 3 / 4), max(1, coinR / 5), C_BLACK, z8);
       drawSpinning(sx, base - (k * 15 >> 16) - coinR / 2, coinR, coinTurn(t.idx), z8);
@@ -239,6 +265,8 @@ void drawThings() {
   }
   for (int i = 0; i < WALKERS; i++) if (people[i].mood) addAt(people[i].x, people[i].y, T_PERSON, i);
   for (int i = 0; i < DROPS; i++) if (drops[i].n) addAt(drops[i].x, drops[i].y, T_DROP, i);
+  for (int i = 0; i < venueCount; i++)
+    addThing((int32_t)(venues[i].x * 4096), (int32_t)(venues[i].y * 4096), T_DOOR, venues[i].kind, 0, 0, 700);
   if (onFoot)
     addThing((int32_t)(foot.x * 4096), (int32_t)(foot.y * 4096), T_FOOT, 0, 0, 0, 400);
   else

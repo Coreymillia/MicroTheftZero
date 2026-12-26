@@ -18,6 +18,7 @@
 #if HAS_WORLD
 #include "world/world.h"
 #include "world/settings.h"
+#include "venues.h"
 #endif
 #include "platform/mtz_input.h"
 
@@ -93,7 +94,9 @@ void useShoveAction() { world::shoveNearby(); }
 void drawCityPrompt() {
     const char *msg = nullptr;
     if (world::onFoot) {
-        if (world::canEnter()) msg = "E ENTER CAR";
+        const int venue = world::venueAtDoorKind();
+        if (venue >= 0) msg = world::venuePrompt(venue);
+        else if (world::canEnter()) msg = "E ENTER CAR";
         else if (world::canTalk()) msg = "E TALK  CTRL SHOVE";
     } else if (ride == STREET_MODE) {
         msg = "E GET OUT";
@@ -452,6 +455,9 @@ void game_loop() {
             case Mode::CityMap:
                 setMode(mapFromCity ? Mode::City : Mode::CityPaused);
                 return;
+            case Mode::Venue:
+                setMode(Mode::City);
+                return;
         }
     }
 
@@ -570,7 +576,17 @@ void game_loop() {
                 setMode(Mode::CityPaused);
                 clicks = 0;
             }
-            if (use) useCityAction();
+            if (use) {
+#if HAS_WORLD
+                const int venue = world::venueAtDoorKind();
+                if (venue >= 0) {
+                    venues::open(venue);
+                    setMode(Mode::Venue);
+                    break;
+                }
+#endif
+                useCityAction();
+            }
             if (shove) useShoveAction();
             updateCity(dt, clicks, turn, move, holdTurn, holdMove, boost);
             drawCity(true);
@@ -597,6 +613,18 @@ void game_loop() {
         case Mode::CityMap:
             drawCityMap(dt, clicks);
             if (press || mapKey) setMode(mapFromCity ? Mode::City : Mode::CityPaused);
+            break;
+        case Mode::Venue:
+#if HAS_WORLD
+            if (venues::update(dt, turn, holdTurn, move, holdMove, press)) {
+                setMode(Mode::City);
+                break;
+            }
+            fullFrame();
+            venues::render();
+#else
+            setMode(Mode::City);
+#endif
             break;
     }
     if (SHOW_FPS) drawFps();
