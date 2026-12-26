@@ -1,22 +1,29 @@
 {
   "app_name": "Micro Theft",
   "package_name": "microtheft",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Tiny open-city driving game for CardputerZero",
   "store": {
     "summary": "Drive through a tiny open city, a chase-camera road, and a top-down road on CardputerZero",
-    "description": "Micro Theft is a tiny open-city driving game converted from ESP32 to CardputerZero. Explore a free city with streets, traffic, police, wanted stars, and coins, or play the three-lane road in chase-camera 3D and top-down 2D views. Includes day/night and weather settings, how-to-play pages, menus, and persistent settings.",
-    "categories": ["Games"],
+    "description": "Micro Theft is a tiny open-city driving game converted from ESP32 to CardputerZero. Explore a free city rendered natively at 320x170 with streets, traffic, police, wanted stars, and coins, or play the three-lane road in chase-camera 3D and top-down 2D views. Includes day/night and weather settings, how-to-play pages, menus, persistent settings, battery status, and keyboard controls.",
+    "categories": [
+      "Games"
+    ],
     "screenshots": [
       "screenshot/microtheft-road3d.png",
       "screenshot/microtheft-city.png",
+      "screenshot/microtheft-citymap.png",
       "screenshot/microtheft-settings.png",
-      "screenshot/microtheft-howto.png"
+      "screenshot/microtheft-howto.png",
+      "screenshot/microtheft-view.png"
     ],
     "icon": "assets/images/microtheft.png",
     "license": "MIT",
-    "source_repo": "https://github.com/Coreymillia/MTZ",
-    "author": { "github": "coreymillia", "display_name": "Corey Millia" },
+    "source_repo": "https://github.com/Coreymillia/MicroTheftZero",
+    "author": {
+      "github": "coreymillia",
+      "display_name": "Corey Millia"
+    },
     "share_code": "MTHF",
     "permissions": {
       "camera": false,

@@ -34,10 +34,11 @@ struct Layout {
   int16_t barW;
   bool twoLines;                 // the text is cut into two lines
 };
-const Layout LAYOUTS[3] = {
+const Layout LAYOUTS[4] = {
   {-120, -120, 2, 0, 65, 86, 105, 90, false},   // BIG
   {-60, -92, 1, 0, 14, 56, 78, 100, true},      // PORTRAIT
   {-115, -44, 1, 63, -24, 16, 36, 96, true},    // LANDSCAPE: the text is beside the picture
+  {-110, -44, 1, 68, -22, 18, 40, 110, true},   // WIDE 320x170
 };
 const uint32_t BACK = 0x0c0018, TEXT = 0xffb8e0;
 

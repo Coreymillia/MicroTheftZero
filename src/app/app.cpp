@@ -125,36 +125,40 @@ public:
                 case SDL_WINDOWEVENT:
                     if (event.window.event == SDL_WINDOWEVENT_CLOSE) return false;
                     break;
-                case SDL_KEYDOWN:
-                    if (event.key.repeat) break;
+                case SDL_KEYDOWN: {
+                    const bool repeat = event.key.repeat != 0;
+                    auto post = [repeat](mtz_input::Action action) {
+                        mtz_input::post(action, repeat);
+                    };
                     switch (event.key.keysym.sym) {
                         case SDLK_LEFT:
                         case SDLK_a:
                         case SDLK_z:
                         case SDLK_UP:
                         case SDLK_w:
-                            mtz_input::post(mtz_input::Action::Left);
+                            post(mtz_input::Action::Left);
                             break;
                         case SDLK_RIGHT:
                         case SDLK_d:
                         case SDLK_c:
                         case SDLK_DOWN:
                         case SDLK_s:
-                            mtz_input::post(mtz_input::Action::Right);
+                            post(mtz_input::Action::Right);
                             break;
                         case SDLK_RETURN:
                         case SDLK_KP_ENTER:
                         case SDLK_SPACE:
-                            mtz_input::post(mtz_input::Action::Press);
+                            post(mtz_input::Action::Press);
                             break;
                         case SDLK_ESCAPE:
                         case SDLK_BACKSPACE:
-                            mtz_input::post(mtz_input::Action::Back);
+                            post(mtz_input::Action::Back);
                             break;
                         default:
                             break;
                     }
                     break;
+                }
                 default:
                     break;
             }
@@ -305,6 +309,7 @@ int Application::run() {
         game_loop();
         lv_obj_invalidate(canvas);
         lv_timer_handler();
+        const int target_fps = game_target_fps();
         if (shot_path && frame_number == shot_frame) {
             write_screenshot(shot_path);
         }
@@ -312,7 +317,7 @@ int Application::run() {
         if (max_frames >= 0 && frame_number >= max_frames) break;
         if (shot_path && frame_number > shot_frame) break;
 
-        next_frame += std::chrono::milliseconds(16);
+        next_frame += std::chrono::milliseconds(target_fps == 30 ? 33 : 16);
         const auto now = std::chrono::steady_clock::now();
         if (now < next_frame) {
             std::this_thread::sleep_until(next_frame);

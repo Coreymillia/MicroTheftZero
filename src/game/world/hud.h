@@ -13,16 +13,16 @@ uint8_t smallMap = 1;
 
 // Red and blue light at the edge of the screen, on the side a police car is. The
 // closer it is, the wider. Around the whole edge: about to be caught.
-void drawArc(int mid, int half, uint8_t col) {   // 256 = all around, 0 = up, then clockwise
-  static int8_t rim[256][2];
-  static bool made = false;
-  for (int i = 0; !made && i < 256; i++) {
-    rim[i][0] = (int8_t)lroundf(sinf(i * FULL_TURN / 256) * 116);
-    rim[i][1] = (int8_t)lroundf(-cosf(i * FULL_TURN / 256) * 116);
-  }
-  made = true;
+// 256 steps around the screen, 0 = up, then clockwise. On a rectangular screen
+// each step sits on the border at that direction.
+void drawArc(int mid, int half, uint8_t col) {
   for (int i = mid - half; i <= mid + half; i++) {
-    const int x = W / 2 + rim[i & 255][0], y = H / 2 + rim[i & 255][1];
+    const float a = (i & 255) * FULL_TURN / 256;
+    const float dx = sinf(a), dy = -cosf(a);
+    const float tx = fabsf(dx) > 1e-4f ? (W / 2 - 4) / fabsf(dx) : 1e9f;
+    const float ty = fabsf(dy) > 1e-4f ? (H / 2 - 4) / fabsf(dy) : 1e9f;
+    const float t = min(tx, ty);
+    const int x = (int)lroundf(W / 2 + dx * t), y = (int)lroundf(H / 2 + dy * t);
     rect(x - 2, y - 2, x + 3, y + 3, col, -1);
   }
 }

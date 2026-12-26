@@ -32,10 +32,11 @@ struct Layout {
   const Sprite *logo;        // small logo beside or above the list, or none
   int16_t logoX, logoY;
 };
-const Layout LAYOUTS[3] = {
+const Layout LAYOUTS[4] = {
   {0, 0, 34, 144, 30, &SPR_LOGO_XXS, 0, -57},         // BIG: logo above the list
   {0, 12, 32, 131, 28, &SPR_LOGO_S, 0, -60},         // PORTRAIT: logo above the list
   {52, -35, 35, 130, 30, &SPR_LOGO_XS, -68, 0},     // LANDSCAPE: logo left of the list
+  {58, -36, 36, 142, 32, &SPR_LOGO_XS, -76, 0},     // WIDE 320x170
 };
 
 // `battery` is the level in percent, or -1 on a board that has none to show.
@@ -71,10 +72,13 @@ const HowLine HOW_PORTRAIT[] = {
   {&HOW_STEER, 0, 60}, {&SPR_HOW2, 0, 76}, {&SPR_HOW_COINS, 0, 98}, {&SPR_HOW_STARS_A, 0, 114}, {&SPR_HOW_STARS_B, 0, 130},
   {&SPR_HOW3, 0, 152}, {&SPR_HOW4, 0, 168}, {&SPR_HOW5, 0, 184}, {&SPR_BACK, 0, 218}, {nullptr, 0, 0}};
 const HowLine HOW_LANDSCAPE[] = {
+  {&HOW_STEER, -61, 46}, {&SPR_HOW2, -61, 62}, {&SPR_HOW_COINS, -61, 80}, {&SPR_HOW_STARS_A, -61, 96}, {&SPR_HOW_STARS_B, -61, 112},
+  {&SPR_HOW3, 57, 50}, {&SPR_HOW4, 57, 66}, {&SPR_HOW5, 57, 82}, {&SPR_BACK, 57, 112}, {nullptr, 0, 0}};
+const HowLine HOW_WIDE[] = {
   {&HOW_STEER, -80, 45}, {&SPR_HOW2, -80, 64}, {&SPR_HOW_COINS, -80, 83}, {&SPR_HOW_STARS_A, -80, 102}, {&SPR_HOW_STARS_B, -80, 121},
   {&SPR_HOW3, 80, 45}, {&SPR_HOW4, 80, 64}, {&SPR_HOW5, 80, 83}, {&SPR_BACK, 80, 121}, {nullptr, 0, 0}};
-const HowLine *const HOW_LINES[3] = {HOW_BIG, HOW_PORTRAIT, HOW_LANDSCAPE};
-const int16_t HOW_TITLE_Y[3] = {50, 22, 13};   // the line under the title follows 18 rows below
+const HowLine *const HOW_LINES[4] = {HOW_BIG, HOW_PORTRAIT, HOW_LANDSCAPE, HOW_WIDE};
+const int16_t HOW_TITLE_Y[4] = {50, 22, 13, 13};   // the line under the title follows 18 rows below
 
 // The free city has a page of its own; turning shows the other one.
 // CardputerZero's 320x170 screen is low, so the city page uses two columns.
@@ -131,20 +135,21 @@ struct SettingsLayout {
   int16_t gap;            // from one line to the next
   int16_t pillW, pillH;
 };
-const SettingsLayout SETTINGS_LAYOUTS[3] = {
+const SettingsLayout SETTINGS_LAYOUTS[4] = {
   {38, 28, 148, 24},      // BIG
   {22, 28, 127, 24},      // PORTRAIT
   {15, 26, 148, 23},      // LANDSCAPE
+  {22, 28, 176, 24},      // WIDE 320x170
 };
 const SettingsLayout LONG_LIST_BIG = {38, 20, 166, 19};
-const SettingsLayout LONG_LIST_WIDE = {30, 18, 166, 16};   // 320x170: eight lines fit with small pills
+const SettingsLayout LONG_LIST_WIDE = {30, 18, 200, 17};   // WIDE 320x170: eight lines fit with roomy pills
 const int LONG = 4;
 const int SETTING_INSET = 11;   // from the end of a pill to its text
 const int SETTING_EDGE = 4;     // the panel is this much larger than its lines
 
 void renderSettings() {
   const SettingsLayout &L = lineCount > LONG
-      ? (screen::shape() == screen::BIG ? LONG_LIST_BIG : LONG_LIST_WIDE)
+      ? (screen::shape() == screen::WIDE ? LONG_LIST_WIDE : LONG_LIST_BIG)
       : SETTINGS_LAYOUTS[screen::shape()];
   const int panelW = L.pillW + 2 * SETTING_EDGE, panelH = (lineCount - 1) * L.gap + L.pillH + 2 * SETTING_EDGE;
   gfx->fillRoundRect(screen::cx - panelW / 2, screen::h - L.up + L.pillH / 2 + SETTING_EDGE - panelH, panelW, panelH, L.pillH / 2 + SETTING_EDGE, C(0x0a0014));
@@ -169,10 +174,11 @@ struct ViewLayout {
   int16_t hintX, hintY;
   int16_t pressUp;                  // "press to start", above the bottom edge
 };
-const ViewLayout VIEWS[3] = {
+const ViewLayout VIEWS[4] = {
   {36, 108, 64, 0, -8, 0, 18, 28},     // BIG: a round screen is narrow at the top, so the panel sits lower
   {16, 108, 64, 0, -8, 0, 18, 16},     // PORTRAIT
-  {5, 180, 56, 0, -10, 0, 12, 11},     // LANDSCAPE: name above hint, wide enough for the keyboard text
+  {5, 152, 36, -46, 1, 22, 1, 11},     // LANDSCAPE: name and hint side by side
+  {8, 200, 56, 0, -10, 0, 12, 12},     // WIDE 320x170: name above hint
 };
 
 const int VIEW_EDGE = 10;   // at least this much panel on both sides of the name
@@ -194,7 +200,7 @@ struct PauseLayout {
   int16_t bandW;             // 0 = across the whole screen
   int16_t titleY, firstY;    // title and first choice, below the top of the band
 };
-const PauseLayout PAUSES[3] = {{0, 26, 62}, {0, 26, 62}, {0, 25, 57}};
+const PauseLayout PAUSES[4] = {{0, 26, 62}, {0, 26, 62}, {150, 25, 57}, {0, 26, 58}};
 const int PAUSE_H = 62, PAUSE_GAP = 26;   // height of the band without its choices, and one choice
 
 int choice = 0;

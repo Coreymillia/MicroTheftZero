@@ -6,7 +6,7 @@
 
 namespace world {
 
-const int MAP_X = 65, MAP_Y = 185, MAP_R = 27;   // small map: middle and radius on the screen
+const int MAP_X = 39, MAP_Y = 131, MAP_R = 27;   // small map: middle and radius on the screen
 const float MAP_PX = 4;                          // px per cell
 
 struct MapView {
@@ -26,7 +26,7 @@ HOT void drawMapGround(const MapView &m, float c, float s) {
   const int foam = -(int)(300 / m.px);
   for (int y = m.r ? m.cy - m.r : 0; y < (m.r ? m.cy + m.r + 1 : H); y++) {
     const int half = m.r ? halfDisc[28 + (y - m.cy) * 28 / m.r] * m.r / 28 : 0;
-    const int x0 = m.r ? m.cx - half : colTop[y], x1 = m.r ? m.cx + half + 1 : colEnd[y];
+    const int x0 = m.r ? m.cx - half : 0, x1 = m.r ? m.cx + half + 1 : W;
     uint32_t u = (uint32_t)u0 + upX * (m.cy - y) - upY * (x0 - m.cx), v = (uint32_t)v0 + upY * (m.cy - y) + upX * (x0 - m.cx);
     for (uint8_t *p = fb + y * W + x0, *e = fb + y * W + x1; p < e; p++, u -= upY, v += upX) {
       const int kind = (u | v) >> 31 ? DEEP : cells[(v >> 25) << 6 | u >> 25];
@@ -38,7 +38,7 @@ HOT void drawMapGround(const MapView &m, float c, float s) {
 HOT void drawMap(const MapView &m) {
   const float c = cosf(m.heading), s = sinf(m.heading);
   drawMapGround(m, c, s);
-  const int reach = (m.r ? m.r : W / 2 - 2) - 3;
+  const int reach = m.r ? m.r - 3 : min(W, H) / 2 - 5;
   auto dot = [&](float x, float y, int size, uint8_t col, uint8_t edge) {
     x -= m.midX;
     y -= m.midY;
@@ -94,7 +94,8 @@ void zoomMap(int clicks, float dt) {
 void drawBigMap() {
   memset(wallZ, 0xff, sizeof wallZ);   // no walls here
   const float toPlayer = min(1.0f, zoomNow / 3);
-  drawMap({W / 2, H / 2, 0, 116 / LAND_R * powf(1.25f, zoomNow), LAND_X + (me.x - LAND_X) * toPlayer, LAND_Y + (me.y - LAND_Y) * toPlayer, -QUARTER_TURN});
+  drawMap({W / 2, H / 2, 0, (min(W, H) / 2 - 4) / LAND_R * powf(1.25f, zoomNow),
+           LAND_X + (me.x - LAND_X) * toPlayer, LAND_Y + (me.y - LAND_Y) * toPlayer, -QUARTER_TURN});
 }
 
 }  // namespace world

@@ -15,7 +15,7 @@ uint16_t wallZ[W];                         // distance of the nearest wall, 8.8
 // give together, for every kind of intersection.
 uint8_t axisU[1024], axisV[1024], groundLut[16][256];
 uint8_t skyCol[HORIZON];                   // sky color per row
-uint8_t colTop[W], colEnd[W];              // first and last row a round screen shows, per column
+uint8_t colTop[W], colEnd[W];              // first and last row visible in a column (full screen here)
 uint8_t halfDisc[57];                      // half the width of a disc with a radius of 28 px, per row
 uint8_t skylineH[1024];                    // far houses, for every direction
 int16_t tanX[W];                           // sideways step of the ray per column, 2.14
@@ -65,12 +65,11 @@ void makeTables() {
     if (i < 1024) skylineH[i++] = 0;
   }
   for (int x = 0; x < W; x++) {
-    const float t = (x - (W - 1) / 2.0f) / F, mid = (W - 1) / 2.0f;
+    const float t = (x - (W - 1) / 2.0f) / F;
     tanX[x] = (int16_t)lroundf(t * 16384);
     angX[x] = (uint16_t)(int)lroundf(atanf(t) * 1024 / FULL_TURN);
-    const int half = (int)ceilf(sqrtf(max(0.0f, (float)(W / 2 * W / 2) - (x - mid) * (x - mid))));
-    colTop[x] = max(0, H / 2 - half);
-    colEnd[x] = min(H, H / 2 + half);
+    colTop[x] = 0;
+    colEnd[x] = H;
   }
   for (int y = 0; y < H; y++) zRow[y] = y > HORIZON ? (uint32_t)(CAMH * F / (y - HORIZON) * 65536) : 0xffffffff;
 }
@@ -140,7 +139,8 @@ HOT void wallColumn(int x, int y0, int y1, uint32_t z, int32_t s, int side, uint
 int discColumn(int heading1024) {
   int a = (heading1024 - discDir) & 1023;
   if (a > 511) a -= 1024;
-  bool visible = discUp > -discR && abs(a) < 170;
+  const int halfView = (int)lroundf(atanf(W / (2.0f * F)) * 1024 / FULL_TURN) + 12;
+  bool visible = discUp > -discR && abs(a) < halfView;
   visible = visible && grayNow < 150;
   return visible ? W / 2 + (int)(F * tanf(-a * FULL_TURN / 1024)) : 9999;
 }
@@ -151,7 +151,7 @@ HOT void drawSky(int x, int y0, int top, int angle, int discX, int skyline) {   
   for (int y = y0; y < skyEnd; y++, p += W) *p = skyCol[y];
   if (rgb[C_STAR] != rgb[SKY]) {   // it is dark enough for stars
     const uint32_t h = hash(angle);
-    const int y = (h >> 8) % 84;
+    const int y = (h >> 8) % max(1, HORIZON - 10);
     if (h % 7 == 0 && y >= y0 && y < skyEnd) fb[y * W + x] = C_STAR;
   }
   const int off = x - discX;
@@ -166,7 +166,8 @@ HOT void drawSky(int x, int y0, int top, int angle, int discX, int skyline) {   
   for (int layer = 0; layer < 2; layer++) {   // clouds: far ones, and near ones that move faster and hang higher
     const int q = (layer ? angle * 2 + drift * 3 + 300 : angle + drift) & 1023, grow = clouds - cloudFrom[q] - layer * 60;
     if (grow <= 0) continue;
-    const int thick = cloudHigh[q] * (layer ? 3 : 2) * min(grow, 60) / 120, low = HORIZON - cloudLow[q] - layer * 22;
+    const int thick = max(1, cloudHigh[q] * (layer ? 3 : 2) * min(grow, 60) / 120 * HORIZON / 96),
+              low = HORIZON - cloudLow[q] - layer * (HORIZON / 4);
     const int a = max(y0, low - thick), e = min(skyEnd, low), shade = max(a, low - thick / 3);
     if (!thick || e <= a) continue;
     vline(x, a, min(shade, e), C_CLOUD);
@@ -318,10 +319,11 @@ HOT void drawGround(float camX, float camY, float dx, float dy) {
     lowest = min<int>(lowest, wallEnd[x]);
     highest = max<int>(highest, wallEnd[x]);
   }
+  lowest = max(lowest, HORIZON + 1);
   for (int y = lowest; y < H; y++) {
     const uint32_t z = zRow[y];
     const int32_t zf = z / F;                          // step per pixel, 16.16
-    const int x0 = colTop[y], x1 = colEnd[y];          // the round screen looks the same turned by 90 degrees
+    const int x0 = 0, x1 = W;                           // full rectangular viewport
     const int32_t du = -(int32_t)((int64_t)dY * zf >> 16), dv = (int32_t)((int64_t)dX * zf >> 16);
     const int32_t k = 2 * x0 - (W - 1);                // twice the distance from the middle
     const uint32_t u = u25 + (uint32_t)((int64_t)dX * z >> 16) + (uint32_t)((int64_t)du * k / 2);

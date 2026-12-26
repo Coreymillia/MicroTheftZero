@@ -20,7 +20,13 @@ static_assert(SCREEN_W == 240 && SCREEN_H == 240, "the city mode is made for 240
 #endif
 #define HOT IRAM_ATTR   // runs from the fast memory
 
+#ifdef MTZ_CARDPUTERZERO
+// Native 320x170 city viewport. The horizon sits above the middle so the
+// ground and player car stay readable on the wide, low display.
+const int W = SCREEN_W, H = SCREEN_H, HORIZON = 52;
+#else
 const int W = 240, H = 240, HORIZON = 96;
+#endif
 const int F = 110;             // focal length in px
 const float U = 1 / 164.0f;    // one px of the driving game in cells
 const float CAMH = 60 * U, CAMDIST = 78 * U;   // the camera: height, and distance behind the car

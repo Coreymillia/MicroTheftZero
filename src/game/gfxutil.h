@@ -29,11 +29,10 @@ inline void turn(bool ontoItsSide) {
 }
 
 // Which layout a screen gets: every table of positions has one entry per layout.
-// BIG is made for 240 px or more in both directions. The two others are for a
-// smaller screen: PORTRAIT stands upright, LANDSCAPE lies on its side. The
-// display file names the layout for each way the display can be held, so a
-// new display either uses one of these or adds its own.
-enum Shape : uint8_t { BIG, PORTRAIT, LANDSCAPE };
+// BIG is made for 240 px or more in both directions. PORTRAIT and LANDSCAPE are
+// the small 135x240 / 240x135 screens. WIDE is the CardputerZero 320x170
+// landscape display, with room for full-width menus and two-column help.
+enum Shape : uint8_t { BIG, PORTRAIT, LANDSCAPE, WIDE };
 inline Shape shape() { return lying ? SCREEN_SHAPE_LYING : SCREEN_SHAPE; }
 }
 

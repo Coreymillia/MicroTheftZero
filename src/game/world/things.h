@@ -119,7 +119,8 @@ void addThing(int32_t wx, int32_t wy, Kind kind, uint8_t idx = 0, int c = 0, int
   if (abs(wx - eye.X) > 40000 || abs(wy - eye.Y) > 40000) return;   // too far for the whole-number math
   int32_t x, z;
   toView(wx, wy, x, z);
-  if (z < 820 - spare || z > 26600 || thingCount >= MOST_THINGS || abs(x) > z * 37 / 32 + 1430 + spare) return;
+  const int halfWidth = (int)((int64_t)z * W / (2 * F));
+  if (z < 820 - spare || z > 26600 || thingCount >= MOST_THINGS || abs(x) > halfWidth + 1430 + spare) return;
   int i = thingCount;
   for (; i > 0 && things[farFirst[i - 1]].z < z; i--) farFirst[i] = farFirst[i - 1];
   farFirst[i] = thingCount;
@@ -133,7 +134,8 @@ void addRoadside() {   // what stands and lies around a point ahead of the camer
     if (!hasThings(cx, cy)) continue;
     int32_t x, z;
     toView(cx * 4096 + 2048, cy * 4096 + 2048, x, z);
-    if (z < -2048 || z > 28800 || abs(x) > max<int32_t>(z, 0) * 37 / 32 + 4600) continue;
+    const int roadsideHalf = (int)((int64_t)max<int32_t>(z, 0) * W / (2 * F));
+    if (z < -2048 || z > 28800 || abs(x) > roadsideHalf + 4600) continue;
     int32_t coinX, coinY;
     int key;
     if (coinAt(cx, cy, coinX, coinY, key)) addThing(coinX, coinY, T_COIN, key & 7);
@@ -214,12 +216,12 @@ void drawRain() {   // slanted lines that fall, and drops that splash on the gro
   auto dot = [](int x, int y) { if ((unsigned)x < (unsigned)W && (unsigned)y < (unsigned)H) fb[y * W + x] = C_RAIN; };
   for (int i = 0; i < n; i++) {
     const uint32_t h = hash(i * 7 + 3), y0 = (h >> 8) + ms * (330 + (h & 127)) / 1000;
-    const int len = 7 + (h >> 20 & 7), x = (int)(hash(i + y0 / 260 * 97) % 250), top = (int)(y0 % 260) - 14;
+    const int len = 7 + (h >> 20 & 7), x = (int)(hash(i + y0 / 260 * 97) % (W - 8)), top = (int)(y0 % (H + 20)) - 14;
     for (int k = 0; k < len; k++) dot(x - k * (3 + slant) / 8, top + k);
   }
   for (int i = 0; i < n / 2; i++) {
     const uint32_t h = hash(i * 31 + ms / 110 * 977);
-    const int y = HORIZON + 14 + (int)((h >> 8) % 120), x = 3 + (int)(h % 233);
+    const int y = HORIZON + 14 + (int)((h >> 8) % max(1, H - HORIZON - 16)), x = 3 + (int)(h % max(1, W - 8));
     if (y <= wallEnd[x] || y >= H - 1) continue;
     dot(x - 2, y);
     dot(x + 2, y);

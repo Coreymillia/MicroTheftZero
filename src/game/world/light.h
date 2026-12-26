@@ -62,8 +62,8 @@ void placeDisc() {   // up in the east, high in the south, down in the west
   const bool sun = minutes > 5.6f * 60 && minutes < 19.4f * 60;
   const float t = sun ? (minutes / 60 - 5.8f) / 13 : (minutes / 60 + (minutes > 720 ? 0 : 24) - 19.6f) / 9.4f;
   discDir = (int)(t * 512) & 1023;
-  discUp = t < 0 || t > 1 ? -99 : (int)(sinf(t * HALF_TURN) * (sun ? 84 : 74)) - (sun ? 14 : 10);
-  discR = sun ? 28 : 15;
+  discUp = t < 0 || t > 1 ? -99 : (int)(sinf(t * HALF_TURN) * (sun ? HORIZON * 0.78f : HORIZON * 0.66f)) - (sun ? 6 : 4);
+  discR = sun ? min(28, HORIZON / 2) : min(15, HORIZON / 4);
   discStripes = sun && minutes > 17 * 60;
 }
 
@@ -158,7 +158,7 @@ void makeClouds() {
     return (int)((seed >> 12) % n);
   };
   for (int i = 0, k = 0; i < 1024; k++) {
-    const int wide = min(1024 - i, 46 + next(70)), low = 26 + next(34), from = k % 4 == 0 ? 0 : k % 4 == 2 ? 70 : 130;
+    const int wide = min(1024 - i, 46 + next(70)), low = HORIZON / 3 + next(HORIZON / 3), from = k % 4 == 0 ? 0 : k % 4 == 2 ? 70 : 130;
     const int b1 = wide / 4 + next(max(1, wide / 5)), b2 = wide * 2 / 3 + next(max(1, wide / 6));
     for (int a = 0; a < wide; a++) {
       auto bump = [&](int mid, float r, float high) {

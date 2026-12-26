@@ -6,16 +6,26 @@ Arduino sketch to a CardputerZero application.
 The original game was written for an ESP32-C3 with a round 240x240 display and
 a rotary encoder. This port keeps the game rules, art, menus, free-city
 renderer, and layouts, and replaces the Arduino layer with a CardputerZero
-display/input/persistence layer:
+display/input/persistence layer.
 
-- display: 320x170 Linux framebuffer through LVGL 9.5, with a small
-  `Arduino_GFX`-compatible RGB565 canvas
-- input: CardputerZero evdev keyboard (desktop SDL keyboard for the emulator)
-- persistence: file-backed `Preferences` replacement under
-  `$XDG_CONFIG_HOME/microtheft/` (or `~/.config/microtheft/`)
-- free city: the original 240x240 one-byte-per-pixel city renderer is kept and
-  scaled to 170x170 in the center of the wide display; menus and HUD overlays
-  are drawn at native 320x170
+![Micro Theft running on CardputerZero](screenshot/microtheft-city.png)
+
+## Features
+
+- **Native 320x170 free city:** the city renderer, sky, houses, ground, HUD,
+  small map, edge sirens, and full-screen map all draw directly at the
+  CardputerZero resolution.
+- **Full-width menus and overlays:** explicit WIDE layout entries for the intro,
+  loading screen, main menu, how-to pages, settings, view panel, pause menus,
+  end screens, and 2D/3D road cameras.
+- **Keyboard controls:** CardputerZero evdev keyboard, with SDL keyboard support
+  in the desktop emulator.
+- **Battery status:** reads the CardputerZero battery capacity from sysfs and
+  shows the battery icon in the main menu.
+- **Performance:** city screens run at the original 30 FPS pace; the road game
+  runs at 60 FPS; frozen paused-city frames are reused instead of re-rendering.
+- **Persistent settings:** file-backed `Preferences` replacement under
+  `$XDG_CONFIG_HOME/microtheft/` (or `~/.config/microtheft/`).
 
 ## Controls
 
@@ -23,7 +33,11 @@ display/input/persistence layer:
 | --- | --- |
 | Move / steer / change lanes | Left / Right arrows, A / D, or W / S |
 | Select / pause / confirm | Enter or Space |
-| Quit from main menu | Esc or Backspace |
+| Back / resume / quit from main menu | Esc or Backspace |
+
+Arrow/A-D/W-S keys repeat when held for menus and steering. Esc pauses during
+driving, backs out of menus and settings, resumes a paused city/road game, and
+quits only from the main menu or intro.
 
 ## Build
 
@@ -46,23 +60,22 @@ The packaged artifact is written to `dist/`.
 
 | Path | Purpose |
 | --- | --- |
-| `src/game/` | Ported game headers: rules, 2D/3D road views, free city, menus, sprites |
+| `src/game/` | Ported game headers: rules, 2D/3D road views, native wide free city, menus, sprites |
 | `src/game/game_app.cpp` | The original sketch loop adapted to a cooperative CardputerZero tick |
-| `src/game/boards/cardputerzero.h` | Board hooks, main RGB565 canvas, city scaling/presentation |
+| `src/game/boards/cardputerzero.h` | Board hooks, main RGB565 canvas, city presentation, battery hook |
 | `src/compat/` | Arduino, `Arduino_GFX`, `Preferences`, timing, and random shims |
-| `src/platform/` | Keyboard input and shared screen dimensions/framebuffer |
+| `src/platform/` | Keyboard input, battery sysfs reader, shared screen/framebuffer |
 | `src/app/` | LVGL display/desktop emulator lifecycle |
+| `tools/make_icon.py` | Generates the 256x256 game icon |
 | `game-main/` | Original ESP32 Arduino project, kept unchanged for reference |
 
-## Status / next phases
+## Screenshots
 
-Phase 1 (done): buildable CardputerZero app, desktop emulator, keyboard input,
-persistence, packaging, all modes playable.
-
-Phase 2 ideas:
-- native full-width 320x170 layouts for the free city and its HUD
-- battery icon from CardputerZero sysfs
-- on-device performance tuning and real-hardware checks
+| | |
+| --- | --- |
+| ![](screenshot/microtheft-road3d.png) | ![](screenshot/microtheft-city.png) |
+| ![](screenshot/microtheft-citymap.png) | ![](screenshot/microtheft-settings.png) |
+| ![](screenshot/microtheft-howto.png) | ![](screenshot/microtheft-view.png) |
 
 ## Credits and license
 

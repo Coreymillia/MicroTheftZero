@@ -268,7 +268,7 @@ Result update(float dt, int clicks) {
 
 // ---------- drawing --------------------------------------------------------
 const uint16_t RED = C(0xff2a40), BLUE = C(0x2a7aff);
-const int FLASH_EDGE[3] = {6, 4, 4}, SIREN_EDGE[3] = {16, 10, 10};   // bands along the screen edge, per screen::Shape
+const int FLASH_EDGE[4] = {6, 4, 4, 5}, SIREN_EDGE[4] = {16, 10, 10, 12};   // bands along the screen edge, per screen::Shape
 
 // Game px to screen px, across the road, in the top-down view.
 int offX() { return screen::cx - (int)ROAD_MID; }
@@ -434,10 +434,11 @@ struct EndLayout {
   int16_t starY, starGap, starR;
   int16_t reasonY, statY, buttonY;
 };
-const EndLayout ENDS[3] = {
+const EndLayout ENDS[4] = {
   {-46, -2, 36, 15, 32, 55, 84},    // BIG
   {-46, -2, 26, 10, 32, 55, 84},    // PORTRAIT: smaller stars
   {-45, -10, 26, 10, 14, 31, 54},   // LANDSCAPE: rows closer together
+  {-44, -8, 30, 11, 16, 34, 56},    // WIDE 320x170
 };
 
 void renderEnd(float tm, const Sprite &title, const Sprite &reason) {

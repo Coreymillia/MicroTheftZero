@@ -22,10 +22,11 @@ struct Camera {
   int16_t marker;    // screen row of the siren marker
   float wide;        // screen px per game px across the road, at the player
 };
-const Camera CAMERAS[3] = {
+const Camera CAMERAS[4] = {
   {96, 180, 28, 38, 204, 1.4f},    // BIG
   {96, 180, 28, 38, 204, 1.4f},    // PORTRAIT
   {42, 105, 18, 20, 125, 1.15f},   // LANDSCAPE
+  {42, 105, 18, 20, 125, 1.15f},   // WIDE 320x170
 };
 const int MAX_SUN_R = 28;          // the largest sun radius above
 const float CAM = 68;              // camera distance behind the player, in game px

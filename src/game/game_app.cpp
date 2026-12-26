@@ -35,11 +35,12 @@ int ride = FIRST_RIDE;
 Mode settingsFrom = Mode::Menu;
 bool howCity = false;
 bool quitRequested = false;
+bool cityNeedsRender = true;
 
 constexpr int kMainW = SCREEN_W;
 constexpr int kMainH = SCREEN_H;
-constexpr int kWorldW = 240;
-constexpr int kWorldH = 240;
+constexpr int kWorldW = SCREEN_W;
+constexpr int kWorldH = SCREEN_H;
 
 void useMainScreen() {
     screen::w = kMainW;
@@ -68,17 +69,24 @@ void fullFrame() {
 
 void beginCity() { world::init(); }
 
-void drawCity(bool hud) {
+void drawCity(bool hud, bool allowReuse = false) {
     useWorldScreen();
     uint8_t *frame = board::smallFrame();
-    world::render(frame, hud);
+    if (!(allowReuse && !cityNeedsRender)) {
+        world::render(frame, hud);
+        cityNeedsRender = false;
+    }
     board::presentCity(frame, world::rgb);
     fullFrame();
 }
 
-void updateCity(float dt, int clicks) { world::update(dt, clicks); }
+void updateCity(float dt, int clicks) {
+    cityNeedsRender = true;
+    world::update(dt, clicks);
+}
 
 void cruiseCity(float dt) {
+    cityNeedsRender = true;
     world::byItself = true;
     world::update(dt);
 }
@@ -86,9 +94,13 @@ void cruiseCity(float dt) {
 void startCity() {
     world::reset();
     world::byItself = false;
+    cityNeedsRender = true;
 }
 
-void leaveCity() { world::reset(); }
+void leaveCity() {
+    world::reset();
+    cityNeedsRender = true;
+}
 void openCityMap() { world::openMap(); }
 
 void drawCityMap(float dt, int clicks) {
@@ -219,6 +231,7 @@ void loadSettings() {
 
 void applySettings() {
     world::applySettings();
+    cityNeedsRender = true;
     uint8_t stored[world::KEPT_COUNT];
     world::storeSettings(stored);
     prefs.putBytes("city", stored, sizeof stored);
@@ -227,7 +240,7 @@ void applySettings() {
 void drawCitySettings(float dt) {
     const bool waiting = settingsFrom == Mode::CityPaused;
     if (!waiting) cruiseCity(dt);
-    drawCity(waiting || world::showClock);
+    drawCity(waiting || world::showClock, waiting);
 }
 #else
 void openSettings(Mode from) {
@@ -290,6 +303,16 @@ void game_setup() {
 
 bool game_should_quit() { return quitRequested; }
 
+int game_target_fps() {
+    if (mode == Mode::City || mode == Mode::CityPaused || mode == Mode::CityMap) return 30;
+#if HAS_WORLD
+    if (mode == Mode::Menu && !world::stillStart) return 30;
+    if (mode == Mode::View && ride == FREE_CITY) return 30;
+    if (mode == Mode::Settings && menu::lines[menu::setting].value != &city::place) return 30;
+#endif
+    return 60;
+}
+
 void game_loop() {
     static uint32_t last = micros();
     uint32_t now = micros();
@@ -308,9 +331,48 @@ void game_loop() {
     bool back = mtz_input::take_back();
     uint32_t ms = millis();
 
-    if (back && (mode == Mode::Menu || mode == Mode::Intro)) {
-        quitRequested = true;
-        return;
+    if (back) {
+        switch (mode) {
+            case Mode::Intro:
+            case Mode::Menu:
+                quitRequested = true;
+                return;
+            case Mode::HowTo:
+                setMode(Mode::Menu);
+                return;
+            case Mode::Settings:
+                setMode(settingsFrom);
+                return;
+            case Mode::View:
+                setMode(Mode::Menu);
+                return;
+            case Mode::Loading:
+                setMode(Mode::View);
+                return;
+            case Mode::Play:
+                if (paused) {
+                    paused = false;
+                    return;
+                }
+                press = true;
+                break;
+            case Mode::Siren:
+                break;
+            case Mode::Caught:
+            case Mode::Wanted:
+                menu::reset();
+                setMode(Mode::Menu);
+                return;
+            case Mode::City:
+                press = true;
+                break;
+            case Mode::CityPaused:
+                setMode(Mode::City);
+                return;
+            case Mode::CityMap:
+                setMode(Mode::CityPaused);
+                return;
+        }
     }
 
     switch (mode) {
@@ -427,7 +489,7 @@ void game_loop() {
             break;
         case Mode::CityPaused:
             menu::choice = wrapIndex(menu::choice + clicks, CITY_CHOICES);
-            drawCity(true);
+            drawCity(true, true);
             menu::renderPause(CITY_PAUSE, CITY_CHOICES);
             if (!press) break;
             switch (menu::choice) {

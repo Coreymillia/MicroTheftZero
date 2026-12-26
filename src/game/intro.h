@@ -15,10 +15,11 @@ struct Scene {
   int16_t logoY;         // middle row of the logo
   int16_t pressY;        // row of "press to start"
 };
-const Scene SCENES[3] = {
+const Scene SCENES[4] = {
   {166, 118, 46, 1, &SPR_LOGO, 120, 212},       // BIG
   {166, 118, 46, 1, &SPR_LOGO_S, 100, 212},     // PORTRAIT
   {93, 55, 34, 0.56f, &SPR_LOGO_S, 56, 120},    // LANDSCAPE
+  {96, 62, 38, 0.62f, &SPR_LOGO_S, 58, 132},    // WIDE 320x170
 };
 const int MAX_SUN_R = 46;           // the largest sun radius above
 const float QEND = 0.75f;           // palms leave the screen at this depth

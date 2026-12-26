@@ -79,30 +79,30 @@ void ensure_input_device() {
     }
 }
 
-void dispatch_key(uint16_t code) {
+void dispatch_key(uint16_t code, bool repeat) {
     switch (code) {
         case KEY_LEFT:
         case KEY_A:
         case KEY_Z:
         case KEY_UP:
         case KEY_W:
-            post(Action::Left);
+            post(Action::Left, repeat);
             break;
         case KEY_RIGHT:
         case KEY_D:
         case KEY_C:
         case KEY_DOWN:
         case KEY_S:
-            post(Action::Right);
+            post(Action::Right, repeat);
             break;
         case KEY_ENTER:
         case KEY_KPENTER:
         case KEY_SPACE:
-            post(Action::Press);
+            if (!repeat) post(Action::Press);
             break;
         case KEY_ESC:
         case KEY_BACKSPACE:
-            post(Action::Back);
+            if (!repeat) post(Action::Back);
             break;
         default:
             break;
@@ -128,7 +128,8 @@ void shutdown() {
 #endif
 }
 
-void post(Action action) {
+void post(Action action, bool repeat) {
+    if (repeat && (action == Action::Press || action == Action::Back)) return;
     switch (action) {
         case Action::Left:
         case Action::Up:
@@ -143,7 +144,6 @@ void post(Action action) {
             break;
         case Action::Back:
             pending_back.store(true);
-            pending_press.store(true);
             break;
     }
 }
@@ -156,8 +156,8 @@ void poll() {
     while (true) {
         const ssize_t n = ::read(input_fd, &ev, sizeof(ev));
         if (n == static_cast<ssize_t>(sizeof(ev))) {
-            if (ev.type == EV_KEY && ev.value == 1) {
-                dispatch_key(ev.code);
+            if (ev.type == EV_KEY && (ev.value == 1 || ev.value == 2)) {
+                dispatch_key(ev.code, ev.value == 2);
             }
             continue;
         }
