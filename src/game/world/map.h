@@ -66,7 +66,7 @@ HOT void drawMap(const MapView &m) {
   dot(me.x, me.y, m.r ? 4 : 7, C_PINK, C_WHITE);   // the player
   // Venues: colored dots, and letters on the zoomed-in big map (A/P/S/D/I).
   static const uint8_t VENUE_COL[5] = {C_PINK, C_YEL, C_MINT, C_TAIL, C_BLUE};
-  static const char VENUE_LETTER[6] = "APSDI";
+  static const char VENUE_LETTER[6] = "AGSDI";
   for (int i = 0; i < venueCount; i++) {
     const float vx = venues[i].x - m.midX, vy = venues[i].y - m.midY;
     const int a = (int)lroundf((vy * c - vx * s) * m.px), b = (int)lroundf(-(vx * c + vy * s) * m.px);

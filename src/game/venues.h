@@ -338,63 +338,124 @@ void renderArcade() {
   }
 }
 
-// ---------- Paint shop -----------------------------------------------------------
+// ---------- Garage: paint and hero upgrades --------------------------------------
+enum GarageTab : uint8_t { GARAGE_PAINT, GARAGE_UPGRADES };
 const uint16_t PAINT_COLS[5] = {C(0xff3ea5), C(0x2a7aff), C(0xb7a6ff), C(0x8fe3c0), C(0xffd84a)};
 const char *const PAINT_NAMES[5] = {"PINK", "BLUE", "LILAC", "MINT", "YELLOW"};
-int paintSel = 0, menuLastDir = 0;
+const char *const UPGRADE_NAMES[3] = {"ARMOR", "ENGINE", "TURBO"};
+const char *const UPGRADE_DESC[3] = {"LESS CRASH DAMAGE, UP TO -50%", "HERO CAR SPEED +8% PER LEVEL", "LONGER BOOST, FASTER RECHARGE"};
+int paintSel = 0, upgradeSel = 0, garageTab = GARAGE_PAINT;
+int menuLastDir = 0;
 float menuRepeat = 0;
 const char *paintMsg = nullptr;
+char garageBuf[32];
 
 void menuStep(int &sel, int count, int dir) {
   sel = (sel + dir + count) % count;
   paintMsg = nullptr;
 }
-void updatePaint(float dt, int turn, int holdTurn, bool press) {
+uint8_t *upgradeLevel(int i) {
+  return i == 0 ? &world::heroArmor : i == 1 ? &world::heroEngine : &world::heroTurbo;
+}
+int upgradeCost(int i) {
+  return *upgradeLevel(i) == 0 ? HERO_UPGRADE_COST1 : HERO_UPGRADE_COST2;
+}
+void updateGarage(float dt, int turn, int holdTurn, int move, bool press) {
+  if (move != 0) {
+    garageTab = garageTab == GARAGE_PAINT ? GARAGE_UPGRADES : GARAGE_PAINT;
+    paintMsg = nullptr;
+    menuLastDir = 0;
+    menuRepeat = 0;
+    return;
+  }
+  const bool paintTab = garageTab == GARAGE_PAINT;
+  int &sel = paintTab ? paintSel : upgradeSel;
+  const int count = paintTab ? 5 : 3;
   if (holdTurn != 0) {
     if (holdTurn != menuLastDir) {
-      menuStep(paintSel, 5, holdTurn > 0 ? 1 : -1);
+      menuStep(sel, count, holdTurn > 0 ? 1 : -1);
       menuLastDir = holdTurn;
       menuRepeat = 0.22f;
     } else if ((menuRepeat -= dt) <= 0) {
-      menuStep(paintSel, 5, holdTurn > 0 ? 1 : -1);
+      menuStep(sel, count, holdTurn > 0 ? 1 : -1);
       menuRepeat = 0.09f;
     }
   } else {
     menuLastDir = 0;
-    if (turn != 0) menuStep(paintSel, 5, turn > 0 ? 1 : -1);
+    if (turn != 0) menuStep(sel, count, turn > 0 ? 1 : -1);
   }
   if (!press) return;
-  if (paintSel == world::mePaint) paintMsg = "SAME COLOR";
-  else if (world::coins < 5) paintMsg = "NEED 5 COINS";
-  else {
-    world::coins -= 5;
-    world::paintPlayerCar(paintSel);
-    mtz_audio::play(mtz_audio::Sfx::PAINT);
-    paintMsg = "PAINTED!";
+  if (paintTab) {
+    if (paintSel == world::mePaint) paintMsg = "SAME COLOR";
+    else if (world::coins < 5) paintMsg = "NEED 5 COINS";
+    else {
+      world::coins -= 5;
+      world::paintPlayerCar(paintSel);
+      mtz_audio::play(mtz_audio::Sfx::PAINT);
+      paintMsg = "PAINTED!";
+    }
+    return;
+  }
+  uint8_t *lvl = upgradeLevel(upgradeSel);
+  if (*lvl >= HERO_UPGRADE_MAX) {
+    paintMsg = "MAXED OUT";
+  } else {
+    const int cost = upgradeCost(upgradeSel);
+    if (world::coins < cost) {
+      snprintf(garageBuf, sizeof garageBuf, "NEED %d COINS", cost);
+      paintMsg = garageBuf;
+    } else {
+      world::coins -= cost;
+      ++*lvl;
+      mtz_audio::play(mtz_audio::Sfx::SELECT);
+      paintMsg = "UPGRADED!";
+    }
   }
 }
-void renderPaint() {
+void renderGarage() {
   gfx->fillScreen(C(0x14002e));
-  txtc("PAINT SHOP", 160, 12, C(0xff3ea5), 2);
-  char buf[24];
+  txtc("GARAGE", 160, 6, C(0xff3ea5), 2);
+  char buf[32];
   snprintf(buf, sizeof buf, "COINS %d", world::coins);
-  txtc(buf, 160, 34, C(0xffd84a));
-  const int sw = 36, gap = 10, total = 5 * sw + 4 * gap, x0 = (320 - total) / 2;
-  for (int i = 0; i < 5; i++) {
-    const int x = x0 + i * (sw + gap), y = 58;
-    gfx->fillRoundRect(x, y, sw, 34, 5, PAINT_COLS[i]);
-    gfx->drawRoundRect(x, y, sw, 34, 5, i == paintSel ? C(0xffffff) : C(0x0a0014));
-    if (i == paintSel) gfx->drawRoundRect(x - 2, y - 2, sw + 4, 38, 6, C(0xffd84a));
-    txtc(PAINT_NAMES[i], x + sw / 2, y + 40, i == paintSel ? C(0xffffff) : C(0x8a7aa8));
+  txtc(buf, 160, 24, C(0xffd84a));
+  const bool paintTab = garageTab == GARAGE_PAINT;
+  gfx->fillRoundRect(36, 36, 92, 14, 7, paintTab ? C(0xff3ea5) : C(0x2a1240));
+  txtc("PAINT", 82, 39, paintTab ? C(0xffffff) : C(0x8a7aa8));
+  gfx->fillRoundRect(192, 36, 92, 14, 7, !paintTab ? C(0xff3ea5) : C(0x2a1240));
+  txtc("UPGRADES", 238, 39, !paintTab ? C(0xffffff) : C(0x8a7aa8));
+  if (paintTab) {
+    const int sw = 36, gap = 10, total = 5 * sw + 4 * gap, x0 = (320 - total) / 2;
+    for (int i = 0; i < 5; i++) {
+      const int x = x0 + i * (sw + gap), y = 56;
+      gfx->fillRoundRect(x, y, sw, 32, 5, PAINT_COLS[i]);
+      gfx->drawRoundRect(x, y, sw, 32, 5, i == paintSel ? C(0xffffff) : C(0x0a0014));
+      if (i == paintSel) gfx->drawRoundRect(x - 2, y - 2, sw + 4, 36, 6, C(0xffd84a));
+      txtc(PAINT_NAMES[i], x + sw / 2, y + 37, i == paintSel ? C(0xffffff) : C(0x8a7aa8));
+    }
+    txtc("A/D CHOOSE  ENTER PAINT 5 COINS", 160, 128, C(0xffb8e0));
+    txtc("W/S TAB  ESC LEAVE", 160, 140, C(0xffb8e0));
+  } else {
+    for (int i = 0; i < 3; i++) {
+      const int y = 56 + i * 22, lv = *upgradeLevel(i);
+      const bool sel = i == upgradeSel;
+      gfx->fillRoundRect(30, y, 260, 20, 5, sel ? C(0x3a145a) : C(0x1c0a34));
+      gfx->drawRoundRect(30, y, 260, 20, 5, sel ? C(0xffd84a) : C(0x8a3ab0));
+      snprintf(buf, sizeof buf, "%s  LV %d/%d", UPGRADE_NAMES[i], lv, HERO_UPGRADE_MAX);
+      txt(buf, 38, y + 6, C(0xffffff));
+      if (lv >= HERO_UPGRADE_MAX) snprintf(buf, sizeof buf, "MAX");
+      else snprintf(buf, sizeof buf, "COST %d", upgradeCost(i));
+      txt(buf, 282 - (int)strlen(buf) * 6, y + 6, lv >= HERO_UPGRADE_MAX ? C(0x50ff90) : C(0xffd84a));
+    }
+    txtc(UPGRADE_DESC[upgradeSel], 160, 122, C(0x3ef0ff));
+    txtc("W/S TAB  A/D CHOOSE  ENTER BUY  ESC LEAVE", 160, 136, C(0xffb8e0));
   }
-  txtc("A/D CHOOSE  ENTER PAINT 5 COINS", 160, 126, C(0xffb8e0));
-  txtc("ESC LEAVE", 160, 138, C(0xffb8e0));
   if (paintMsg) txtc(paintMsg, 160, 152, C(0xffffff));
 }
 
 // ---------- Safe house -----------------------------------------------------------
 void openSafe() {
   if (world::stars > 0) goals::onSafeHouseCleared();
+  if (!world::heroBurning) world::heroHealth = HERO_HEALTH_MAX;
   world::stars = 0;
   world::copHits = 0;
   world::starLeft = 0;
@@ -407,8 +468,9 @@ void openSafe() {
 void renderSafe() {
   gfx->fillScreen(C(0x0a0014));
   txtc("SAFE HOUSE", 160, 30, C(0x8fe3c0), 2);
-  txtc("WANTED CLEARED", 160, 66, C(0xffffff));
-  txtc("BOOST REFILLED", 160, 82, C(0x3ef0ff));
+  txtc("WANTED CLEARED", 160, 62, C(0xffffff));
+  txtc("BOOST REFILLED", 160, 76, C(0x3ef0ff));
+  txtc(world::heroBurning ? "HERO CAR REGENERATING" : "HERO CAR REPAIRED", 160, 90, C(0x50ff90));
   txtc("PRESS ENTER OR ESC TO LEAVE", 160, 116, C(0xffb8e0));
 }
 
@@ -456,7 +518,8 @@ void renderImpound() {
   gfx->fillScreen(C(0x0a0014));
   txtc("IMPOUND", 160, 22, C(0x3ef0ff), 2);
   char buf[28];
-  if (world::carImpounded) txtc("YOUR CAR IS HERE", 160, 56, C(0xffffff));
+  if (world::carImpounded)
+    txtc(world::impoundedHero ? "YOUR HERO CAR IS HERE" : "YOUR CAR IS HERE", 160, 56, C(0xffffff));
   else txtc("NOTHING HERE", 160, 56, C(0x8a7aa8));
   snprintf(buf, sizeof buf, "COINS %d", world::coins);
   txtc(buf, 160, 76, C(0xffd84a));
@@ -470,7 +533,9 @@ void open(int kind) {
   goals::onVenueVisited(kind);
   if (kind == ARCADE) resetArcade();
   else if (kind == PAINT) {
+    garageTab = GARAGE_PAINT;
     paintSel = world::mePaint < 5 ? world::mePaint : 0;
+    upgradeSel = 0;
     paintMsg = nullptr;
     menuLastDir = 0;
     menuRepeat = 0;
@@ -481,7 +546,7 @@ void open(int kind) {
 
 bool update(float dt, int turn, int holdTurn, int move, int holdMove, bool press) {
   if (current == ARCADE) { updateArcade(dt, turn, holdTurn, move, holdMove, press); return false; }
-  if (current == PAINT) { updatePaint(dt, turn, holdTurn, press); return false; }
+  if (current == PAINT) { updateGarage(dt, turn, holdTurn, move, press); return false; }
   if (current == SAFE) return press;
   if (current == DINER) { updateDiner(press); return false; }
   if (current == IMPOUND) { updateImpound(press); return false; }
@@ -490,7 +555,7 @@ bool update(float dt, int turn, int holdTurn, int move, int holdMove, bool press
 
 void render() {
   if (current == ARCADE) renderArcade();
-  else if (current == PAINT) renderPaint();
+  else if (current == PAINT) renderGarage();
   else if (current == DINER) renderDiner();
   else if (current == IMPOUND) renderImpound();
   else renderSafe();

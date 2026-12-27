@@ -245,7 +245,7 @@ CarTarget findCar() {
   float bestD = 0.42f;
   for (int i = 0; i < BODIES; i++) {
     const Body &b = bodies[i];
-    if (!b.mode || fabsf(b.w) > 0.3f) continue;
+    if (!b.mode || b.burning || fabsf(b.w) > 0.3f) continue;
     const float speed = hypotf(b.vx + b.c * b.v, b.vy + b.s * b.v);
     const float d = hypotf(b.x - foot.x, b.y - foot.y);
     if (d >= bestD) continue;
@@ -397,13 +397,16 @@ void ejectDriver(const Body &b) {
 
 // The car the player is driving turns into a parked body, and the walker
 // appears next to its door.
-void exitCar() {
-  if (onFoot) return;
+Body *exitCar() {
+  if (onFoot) return nullptr;
+  if (meHero) heroColor = mePaint;
   int slot = TRAFFIC;
   float far = -1;
   for (int i = TRAFFIC; i < TRAFFIC + PUSHED; i++) {
-    bodies[i].fromPlayer = false;
-    const float d = bodies[i].mode ? fabsf(bodies[i].x - me.x) + fabsf(bodies[i].y - me.y) : 1e9f;
+    Body &c = bodies[i];
+    if (!c.hero) c.fromPlayer = false;
+    if (c.hero) continue;   // never overwrite the parked hero car
+    const float d = c.mode ? fabsf(c.x - me.x) + fabsf(c.y - me.y) : 1e9f;
     if (d > far) {
       far = d;
       slot = i;
@@ -420,6 +423,7 @@ void exitCar() {
   b.s = sinf(b.h);
   b.paint = mePaint;
   b.fromPlayer = true;
+  b.hero = meHero;
   mark(b);
 
   const float c = cosf(me.h), s = sinf(me.h);
@@ -455,13 +459,56 @@ void exitCar() {
   toTurn = 0;
   me.camH = foot.h;
   footCamDist = FOOT_CAMDIST;
+  meHero = false;
   syncMeToFoot();
   moveCamera(1.0f);
+  return &b;
+}
+
+// The hero car bursts into flames: the player is thrown out and the wreck sits
+// burning for a few seconds before regenerating at the safe house.
+void heroCatchFire() {
+  if (heroBurning) return;
+  heroBurning = true;
+  heroBurnT = HERO_BURN_SECONDS;
+  heroHealth = 0;
+  heroCrashCool = 0;
+  if (!onFoot) {
+    if (meHero) heroColor = mePaint;
+    if (Body *b = exitCar()) {
+      b->hero = true;
+      b->burning = true;
+    }
+  }
+  if (health > 1) health -= 1;
+  say("CAR BURST INTO FLAMES!", 2.4f);
+}
+
+// Put the hero car back at the safe house after its wreck finishes burning.
+void respawnHero() {
+  heroBurning = false;
+  heroBurnT = 0;
+  heroHealth = HERO_HEALTH_MAX;
+  heroCrashCool = 0;
+  heroCatchFirePending = false;
+  for (auto &b : bodies) if (b.mode && b.hero) b = {};
+  float x = 28.5f, y = 43.4f, h = -QUARTER_TURN;
+  for (int i = 0; i < venueCount; i++) {
+    const VenueSpot &v = venues[i];
+    if (v.kind != V_SAFE) continue;
+    if (v.side == 0) { x = v.cx - 0.5f; y = v.cy + 0.5f; h = -QUARTER_TURN; }
+    else if (v.side == 1) { x = v.cx + 1.5f; y = v.cy + 0.5f; h = -QUARTER_TURN; }
+    else if (v.side == 2) { x = v.cx + 0.5f; y = v.cy - 0.5f; h = 0; }
+    else { x = v.cx + 0.5f; y = v.cy + 1.5f; h = 0; }
+    break;
+  }
+  placeParkedBody(x, y, h, heroColor, true);
+  say("HERO CAR REGENERATED!", 2.6f);
 }
 
 void enterBody(int idx, bool moving = false) {
   Body b = bodies[idx];
-  if (!b.mode) return;
+  if (!b.mode || b.burning) return;
   if (b.mode == DRIVES || b.mode == CHASES) {
     goals::onDriverTaken(b.driver);
     ejectDriver(b);
@@ -473,6 +520,8 @@ void enterBody(int idx, bool moving = false) {
   me.v = moving ? b.v : 0;
   me.turn = 0;
   mePaint = b.paint;
+  meHero = b.hero;
+  if (b.hero) heroColor = b.paint;
   copSiren = mePaint == COPCAR;
   toTurn = 0;
   bodies[idx] = {};
@@ -600,6 +649,7 @@ void moveFootToSafeHouse() {
   boostLeft = 0;
   toTurn = 0;
   footStep = 0;
+  meHero = false;
   me.camH = foot.h;
   footCamDist = FOOT_CAMDIST;
   syncMeToFoot();
@@ -617,11 +667,11 @@ void wakeFromHit() {
 // the safe house on foot.
 void impoundPlayerCar() {
   if (!onFoot) {
+    if (meHero) heroColor = mePaint;
     impoundedPaint = mePaint;
+    impoundedHero = meHero;
     carImpounded = true;
-    exitCar();
-    for (auto &b : bodies)
-      if (b.mode && b.fromPlayer) b = {};
+    if (Body *b = exitCar()) *b = {};
   }
   moveFootToSafeHouse();
   say("CAR IMPOUNDED.", 2.4f);

@@ -223,6 +223,20 @@ void drawDriverMark(const Body *b, int sx, int base, int32_t k, int z8) {
   }
 }
 
+// Flames over a burning hero wreck.
+void drawFlames(int sx, int base, int32_t k, int z8) {
+  const int top = base - (int)(k * 26 >> 16) - 1;
+  const int fw = max<int>(1, k * 14 >> 16), fh = max<int>(2, k * 18 >> 16);
+  const int bob = ((int)(me.t * 9) & 1) ? 1 : 0;
+  rect(sx - fw, top - fh + bob, sx - fw / 3, top + 1, C_TAIL, z8);
+  rect(sx - fw * 3 / 4, top - fh * 2 / 3 + bob, sx - fw / 3, top + 1, C_YEL, z8);
+  rect(sx - fw / 3, top - fh * 3 / 2 + bob, sx + fw / 3, top + 1, C_TAIL, z8);
+  rect(sx - fw / 6, top - fh + bob, sx + fw / 6, top + 1, C_YEL, z8);
+  rect(sx + fw / 3, top - fh + bob, sx + fw, top + 1, C_TAIL, z8);
+  rect(sx + fw / 3, top - fh * 2 / 3 + bob, sx + fw * 3 / 4, top + 1, C_YEL, z8);
+  rect(sx - fw / 3, top - fh * 2 - bob, sx + fw / 3, top - fh - 1, C_BLACK, z8);
+}
+
 // A car that is not the player's. Far away it is a colored box.
 void drawOther(const Thing &t, int32_t k, int sx, int base, int z8) {
   const Body *b = t.kind == T_BODY ? &bodies[t.idx] : nullptr;
@@ -230,6 +244,7 @@ void drawOther(const Thing &t, int32_t k, int sx, int base, int z8) {
   const bool police = b && b->paint == COPCAR, siren = police && b->mode == CHASES;
   if (k >= 8500) {
     drawCar(t.wx, t.wy, t.c, t.s, paint, {b && b->mode == DRIVES && b->brake, police, siren});
+    if (b && b->burning) drawFlames(sx, base, k, z8);
     drawDriverMark(b, sx, base, k, z8);
     return;
   }
@@ -239,6 +254,7 @@ void drawOther(const Thing &t, int32_t k, int sx, int base, int z8) {
     const bool left = blink();
     rect(left ? sx - half : sx, top - 2, left ? sx + 1 : sx + half + 1, top, left ? C_TAIL : C_SIREN, z8);
   }
+  if (b && b->burning) drawFlames(sx, base, k, z8);
   drawDriverMark(b, sx, base, k, z8);
 }
 

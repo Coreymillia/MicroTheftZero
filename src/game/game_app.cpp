@@ -192,6 +192,24 @@ void drawHealth() {
         gfx->fillRect(x + i * (pipW + gap), y, pipW, pipW, i < world::health ? C(0x50ff90) : C(0x2a1240));
 }
 
+void drawHeroHealth() {
+    if (world::onFoot || !world::meHero) return;
+    const int labelW = 3 * 6, barW = 40, w = labelW + 4 + barW + 10, h = 12;
+    const int x = screen::w - w - 4, y = 22;
+    gfx->setTextSize(1);
+    gfx->fillRoundRect(x, y, w, h, 6, C(0x0a0014));
+    gfx->drawRoundRect(x, y, w, h, 6, C(0xff3ea5));
+    gfx->setTextColor(C(0xffffff));
+    gfx->setCursor(x + 5, y + 3);
+    gfx->print("CAR");
+    const int bx = x + 5 + labelW + 4, by = y + 3, bh = 6;
+    gfx->fillRect(bx, by, barW, bh, C(0x2a1240));
+    const float hp = max(0.0f, min(1.0f, world::heroHealth / HERO_HEALTH_MAX));
+    const uint16_t col = hp > 0.55f ? C(0x50ff90) : hp > 0.28f ? C(0xffd84a) : C(0xff4a4a);
+    const int fw = (int)(barW * hp + 0.5f);
+    if (fw > 0) gfx->fillRect(bx, by, fw, bh, col);
+}
+
 void drawOut() {
     if (world::outFor <= 0) return;
     const int x = 54, y = 58, w = 212, h = 46;
@@ -213,9 +231,11 @@ void drawBoostMeter() {
     if (world::onFoot) return;
     const bool active = world::boostLeft > 0;
     const bool ready = world::boostCool <= 0;
-    const float fill = active ? world::boostLeft / WORLD_BOOST_SECONDS
+    const float bsec = world::boostSecondsNow();
+    const float bcd = world::boostCooldownNow();
+    const float fill = active ? world::boostLeft / bsec
                               : ready ? 1.0f
-                                      : max(0.0f, 1.0f - world::boostCool / WORLD_BOOST_COOLDOWN);
+                                      : max(0.0f, 1.0f - world::boostCool / bcd);
     const int labelW = 5 * 6, barW = 44, w = labelW + 4 + barW + 12, h = 12;
     const int x = screen::cx - w / 2, y = screen::h - h - 3;
     gfx->setTextSize(1);
@@ -892,6 +912,7 @@ void game_loop() {
             drawCity(true);
             drawCityPrompt();
             drawHealth();
+            drawHeroHealth();
             drawSpeech();
             drawOut();
             drawBoostMeter();

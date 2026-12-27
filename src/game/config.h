@@ -80,3 +80,18 @@
 #define WORLD_COP_HIT_SPEED  0.18f   // a police bump only counts as a hit at least this fast, cells per second
 #define WORLD_CAUGHT_SECONDS 3.0f    // the message stays this long
 #define WORLD_DAY_SECONDS    288.0f  // a whole day at normal speed
+
+// ---------- Hero car durability and upgrades ---------------------------------
+#define HERO_HEALTH_MAX       100.0f  // durability of the owned starter car
+#define HERO_CRASH_COOLDOWN   0.55f   // seconds between two damaging impacts
+#define HERO_CRASH_MIN_SPEED  0.26f   // closing speed below this only bumps, no damage
+#define HERO_CRASH_FULL_SPEED 0.85f   // closing speed for a full-strength crash
+#define HERO_CRASH_DAMAGE     55.0f   // damage of a full-speed crash before armor
+#define HERO_BURN_SECONDS     3.0f    // wreck burns this long before regenerating at the safe house
+#define HERO_UPGRADE_MAX      2       // levels per garage upgrade
+#define HERO_ARMOR_CUT        0.25f   // crash damage cut per armor level
+#define HERO_ENGINE_BONUS     0.08f   // top-speed bonus per engine level
+#define HERO_TURBO_BONUS      0.30f   // extra boost seconds per turbo level
+#define HERO_TURBO_COOLDOWN_CUT 0.18f // boost cooldown cut per turbo level
+#define HERO_UPGRADE_COST1    10      // cost of the first level of any upgrade
+#define HERO_UPGRADE_COST2    25      // cost of the second level

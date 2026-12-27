@@ -23,6 +23,8 @@ struct Body {
   float px, py, since;       // police: where it was a moment ago, to notice that it is stuck
   bool fromRoadside;         // a parked car that was woken up
   bool fromPlayer;           // the car the player got out of last, kept while walking
+  bool hero;                 // the player's owned starter car
+  bool burning;              // hero wreck is burning before it regenerates
   uint8_t driver;            // Driver: polite, nervous or aggressive
   bool alert;                // has noticed the player on foot
   float notice, flee;        // time noticing the player; time still running away

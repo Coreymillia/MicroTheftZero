@@ -24,7 +24,15 @@ void reset() {          // a new game
   grabTarget = -1;
   grabLeft = grabTotal = 0;
   carImpounded = false;
+  impoundedHero = false;
   impoundedPaint = 0;
+  heroHealth = HERO_HEALTH_MAX;
+  heroCrashCool = 0;
+  heroBurning = false;
+  heroCatchFirePending = false;
+  heroBurnT = 0;
+  heroArmor = heroEngine = heroTurbo = 0;
+  heroColor = HERO_PAINT;
   speechText = nullptr;
   speechLeft = 0;
   reversing = false;
@@ -56,6 +64,11 @@ void update(float dt, int clicks = 0, int turn = 0, int move = 0, int holdTurn =
   if (speechLeft > 0) {
     speechLeft -= dt;
     if (speechLeft <= 0) speechText = nullptr;
+  }
+  if (heroCrashCool > 0) heroCrashCool = max(0.0f, heroCrashCool - dt);
+  if (heroBurning) {
+    heroBurnT -= dt;
+    if (heroBurnT <= 0) respawnHero();
   }
   if (caughtFor > 0) {  // everything stands still, only the message and the sky move
     me.v = 0;
@@ -105,6 +118,10 @@ void update(float dt, int clicks = 0, int turn = 0, int move = 0, int holdTurn =
   moveFallen(dt);
   moveBeach(dt);
   bumps();
+  if (heroCatchFirePending) {
+    heroCatchFirePending = false;
+    heroCatchFire();
+  }
   if (onFoot) {
     updateGrab(dt);
     if (onFoot && grabTarget < 0) collideFoot(dt);

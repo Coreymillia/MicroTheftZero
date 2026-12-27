@@ -18,7 +18,7 @@ Body *wake(const Roadside &r) {
   float far = -1;
   for (int i = TRAFFIC; i < TRAFFIC + PUSHED; i++) {
     const Body &c = bodies[i];
-    const float d = c.mode ? (c.fromPlayer ? -1.0f : fabsf(c.x - me.x) + fabsf(c.y - me.y)) : 1e9f;
+    const float d = c.mode ? (c.hero ? -2.0f : c.fromPlayer ? -1.0f : fabsf(c.x - me.x) + fabsf(c.y - me.y)) : 1e9f;
     if (d > far) { far = d; slot = i; }
   }
   Body &b = bodies[slot];
@@ -340,7 +340,7 @@ void moveBodies(float dt) {
     } else if (!b.mode) {
       continue;
     } else if (i < COP0 && far > 8) {
-      if (!b.fromPlayer) {
+      if (!b.fromPlayer && !b.hero) {
         if (b.fromRoadside) setBit(taken, b.key, false);
         b.mode = NONE;
         continue;

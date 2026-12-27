@@ -11,6 +11,22 @@ struct State {
   float camX, camY, camH, t;
 } me;
 uint8_t mePaint = 0;          // the paint of the car the player drives now
+bool meHero = true;           // the player is driving their owned starter car
+uint8_t heroColor = HERO_PAINT;   // remembered paint of the owned car
+uint8_t heroArmor = 0, heroEngine = 0, heroTurbo = 0;   // purchased upgrade levels
+float heroHealth = HERO_HEALTH_MAX;   // the owned car's durability
+float heroCrashCool = 0;      // brief cooldown between damaging crashes
+bool heroBurning = false;     // hero car burst into flames and is waiting to regenerate
+bool heroCatchFirePending = false;   // set by a crash, handled after the collision pass
+float heroBurnT = 0;          // seconds until the hero car is back at the safe house
+inline float heroSpeedMul() { return 1.0f + (float)heroEngine * HERO_ENGINE_BONUS; }
+inline float heroBoostSeconds() { return WORLD_BOOST_SECONDS + (float)heroTurbo * HERO_TURBO_BONUS; }
+inline float heroBoostCooldown() { return max(2.0f, WORLD_BOOST_COOLDOWN * (1.0f - (float)heroTurbo * HERO_TURBO_COOLDOWN_CUT)); }
+inline float heroDamageCut() { return max(0.2f, 1.0f - (float)heroArmor * HERO_ARMOR_CUT); }
+inline float boostSecondsNow() { return meHero ? heroBoostSeconds() : WORLD_BOOST_SECONDS; }
+inline float boostCooldownNow() { return meHero ? heroBoostCooldown() : WORLD_BOOST_COOLDOWN; }
+void heroCatchFire();          // foot.h
+void respawnHero();            // foot.h
 float boostLeft = 0;          // seconds of burst speed still left
 float boostCool = 0;          // seconds until the next boost is ready
 bool copSiren = false;        // stolen police car: flashing lights and siren on
@@ -58,13 +74,14 @@ void drivePlayer(float dt, int clicks, bool boost = false) {
   const bool stopped = manualDrive && !driveOn && !reversingNow;
   const bool canBoost = !manualDrive || driveOn;
   if (boost && boostCool <= 0 && boostLeft <= 0 && canBoost) {
-    boostLeft = WORLD_BOOST_SECONDS;
-    boostCool = WORLD_BOOST_COOLDOWN;
+    boostLeft = boostSecondsNow();
+    boostCool = boostCooldownNow();
     mtz_audio::play(mtz_audio::Sfx::BOOST);
   }
   toTurn = constrain(toTurn + clicks * CLICK, -3.6f, 3.6f);
+  const float mul = meHero ? heroSpeedMul() : 1.0f;
   const float speed = WORLD_SPEED + (WORLD_SPEED_TURN - WORLD_SPEED) * min(1.0f, fabsf(toTurn) / 0.7f);
-  float target = boostLeft > 0 ? WORLD_BOOST_SPEED : speed;
+  float target = (boostLeft > 0 ? WORLD_BOOST_SPEED : speed) * mul;
   if (manualDrive) {
     if (reversingNow) target = -WORLD_REVERSE_SPEED;
     else if (!driveOn) target = 0.0f;
@@ -199,7 +216,9 @@ void placeCar() {
   dir = 3;
   plan = 0;
   me = {atX + 0.5f + LANE, atY + 3.4f, -QUARTER_TURN, 0, 0, 0, 0, 0, 0};
-  mePaint = 0;
+  mePaint = HERO_PAINT;
+  meHero = true;
+  heroColor = HERO_PAINT;
   copSiren = false;
   boostLeft = 0;
   boostCool = 0;

@@ -64,7 +64,7 @@ int venueAtDoorKind() {
 inline const char *venuePrompt(int kind) {
   switch (kind) {
     case V_ARCADE: return "E ENTER ARCADE";
-    case V_PAINT: return "E ENTER PAINT SHOP";
+    case V_PAINT: return "E ENTER GARAGE";
     case V_SAFE: return "E ENTER SAFE HOUSE";
     case V_DINER: return "E ENTER DINER";
     default: return "E ENTER IMPOUND";
@@ -73,16 +73,19 @@ inline const char *venuePrompt(int kind) {
 
 // The player's car is held by the police when caught while driving.
 bool carImpounded = false;
+bool impoundedHero = false;
 uint8_t impoundedPaint = 0;
 
 // A parked body in one of the pushed/parked slots, used when releasing an
 // impounded car back onto the street.
-Body *placeParkedBody(float x, float y, float h, uint8_t paint) {
+Body *placeParkedBody(float x, float y, float h, uint8_t paint, bool hero = false) {
   int slot = TRAFFIC;
   float far = -1;
   for (int i = TRAFFIC; i < TRAFFIC + PUSHED; i++) {
-    bodies[i].fromPlayer = false;
-    const float d = bodies[i].mode ? fabsf(bodies[i].x - x) + fabsf(bodies[i].y - y) : 1e9f;
+    Body &c = bodies[i];
+    if (!c.hero) c.fromPlayer = false;
+    if (c.hero) continue;
+    const float d = c.mode ? fabsf(c.x - x) + fabsf(c.y - y) : 1e9f;
     if (d > far) { far = d; slot = i; }
   }
   if (bodies[slot].mode && bodies[slot].fromRoadside) setBit(taken, bodies[slot].key, false);
@@ -96,6 +99,7 @@ Body *placeParkedBody(float x, float y, float h, uint8_t paint) {
   b.s = sinf(b.h);
   b.paint = paint;
   b.fromPlayer = true;
+  b.hero = hero;
   mark(b);
   return &b;
 }
@@ -112,16 +116,30 @@ bool releaseImpoundedCar() {
     else { x = v.cx + 0.5f; y = v.cy + 1.5f; h = 0; }
     break;
   }
-  placeParkedBody(x, y, h, impoundedPaint);
+  placeParkedBody(x, y, h, impoundedPaint, impoundedHero);
   mePaint = impoundedPaint;
+  if (impoundedHero) heroColor = impoundedPaint;
   carImpounded = false;
+  impoundedHero = false;
   return true;
 }
 
-// Paint the car the player last left, and remember the color for the next one.
+// Paint the parked car nearest the player (or the one being driven) and
+// remember the color for the next car.
 void paintPlayerCar(int paint) {
   mePaint = (uint8_t)paint;
-  for (auto &b : bodies) if (b.mode && b.fromPlayer) b.paint = (uint8_t)paint;
+  Body *best = nullptr;
+  float bestD = 1e9f;
+  for (auto &b : bodies) {
+    if (!b.mode || !b.fromPlayer) continue;
+    const float d = fabsf(b.x - me.x) + fabsf(b.y - me.y);
+    if (d < bestD) { bestD = d; best = &b; }
+  }
+  if (best) {
+    best->paint = (uint8_t)paint;
+    if (best->hero) heroColor = (uint8_t)paint;
+  }
+  if (!onFoot && meHero) heroColor = (uint8_t)paint;
 }
 
 }  // namespace world

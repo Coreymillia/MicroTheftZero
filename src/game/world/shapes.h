@@ -104,7 +104,8 @@ HOT void disc(int cx, int cy, int rx, int ry, uint8_t col, int z8) {   // a fill
 struct Paint { uint8_t body, side, roof; };
 const Paint PAINTS[] = {                                // the player, traffic, police
   {C_PINK, C_PINKD, C_ROOF}, {C_BLUE, C_BLUED, C_BLUE}, {C_LILAC, C_LILACD, C_LILAC},
-  {C_MINT, C_MINTD, C_MINT}, {C_YEL, C_YELD, C_YEL}, {C_WHITE, C_ICE, C_WHITE}};
+  {C_MINT, C_MINTD, C_MINT}, {C_YEL, C_YELD, C_YEL}, {C_WHITE, C_ICE, C_WHITE},
+  {C_PINK, C_BLACK, C_YEL}};   // 6 = owned hero car
 typedef int8_t Face[4][3];                              // corners: side, along, up, in half px of the driving game
 const int HALF_PX = 200;                                // half a px in cells, 16.16
 struct CarView {

@@ -22,16 +22,25 @@ display/input/persistence layer.
   nervous ones try to drive off, and aggressive drivers swerve, accelerate and
   try to run you over. Press `E` next to a moving car to grab on and trade
   places with the driver; hold on while they react, or get shaken off.
-  Pedestrians react to carjackings and shoves, and you can talk to them or
-  shove them with consequences; some brave characters get up angry and fight
-  back with character-specific lines instead of only fleeing. Free City keeps
-  its usual driving start, and `E` also gets out there.
+  You start in your own hero car: a distinct black-trimmed pink/yellow car
+  that stays yours across save/Continue, can be painted or upgraded at the
+  garage (armor, engine, turbo), and is stored by identity in the impound lot
+  when caught driving. Hard crashes damage the hero car (shown by a CAR bar
+  under the coins); at zero durability it bursts into flames, throws you out,
+  and regenerates at the safe house with all paid-for upgrades intact. The
+  safe house also repairs crash damage. Pedestrians react to carjackings and
+  shoves, and you can talk to them or shove them with consequences; some brave
+  characters get up angry and fight back with character-specific lines instead
+  of only fleeing. Free City keeps its usual driving start, and `E` also gets
+  out there.
 - **Venue doorways:** marked signs near the start open simple venue overlays on
-  foot: an arcade with Tetris vs CPU, a paint shop (5 coins per color change),
-  a diner (3 coins restores health), a safe house that clears wanted stars and
-  refills boost, and an impound lot to reclaim a car taken when caught while
-  driving. Venues are also marked on the city map with colored dots and
-  A/P/S/D/I letters when zoomed in. The arcade's Tetris vs CPU includes a
+  foot: an arcade with Tetris vs CPU, a garage with paint (5 coins per color
+  change) and hero upgrades (ARMOR cuts crash damage, ENGINE adds speed, TURBO
+  lengthens boost and speeds recharge; 10 coins for level 1 and 25 for level
+  2), a diner (3 coins restores health), a safe house that clears wanted stars,
+  refills boost and repairs the hero car, and an impound lot to reclaim a car
+  taken when caught while driving. Venues are also marked on the city map with
+  colored dots and A/G/S/D/I letters when zoomed in. The arcade's Tetris vs CPU includes a
   ghost piece for your playfield. Street Mode has 5 health pips; being run over costs one, and at
   zero you wake at the safe house after losing half your coins.
 - **Beach props:** dry beach sand has umbrellas, chairs, towels, and balls.
@@ -69,8 +78,8 @@ display/input/persistence layer.
   separately from the run save, so it survives both Continue and New Game.
 - **Continue / New Game:** city and Street Mode runs auto-save the player
   state (position, on-foot/vehicle state, paint, health, coins, wanted stars,
-  impound state, and last parked car) when paused, when exiting to the menu,
-  and periodically. The main menu shows **CONTINUE** when a save exists;
+  impound state, last parked car, hero durability and garage upgrades) when
+  paused, when exiting to the menu, and periodically. The main menu shows **CONTINUE** when a save exists;
   **PLAY** starts a new game choice. Traffic and pedestrians regenerate on
   load.
 - **Persistent settings:** file-backed `Preferences` replacement under
