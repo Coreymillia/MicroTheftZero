@@ -2,7 +2,7 @@
 
 namespace mtz_input {
 
-enum class Action { Left, Right, Up, Down, Press, Back, Use, Boost, Map, Shove, Radio, Mute, VolumeDown, VolumeUp, Station, Siren, SirenAudio };
+enum class Action { Left, Right, Up, Down, Press, Back, Use, Boost, Map, Shove, Radio, Mute, VolumeDown, VolumeUp, Station, Siren, SirenAudio, Service };
 
 void init();
 void shutdown();
@@ -28,5 +28,6 @@ bool take_mute();    // mute toggle
 bool take_station(); // cycle streaming radio station
 bool take_siren();   // toggle a stolen police car siren
 bool take_siren_audio(); // toggle police siren audio
+bool take_service();     // cycle service-pad option
 
 }  // namespace mtz_input

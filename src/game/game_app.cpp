@@ -119,7 +119,8 @@ void useShoveAction() { world::shoveNearby(); }
 
 void drawCityPrompt() {
     if (world::outFor > 0) return;
-    const char *msg = world::jobPrompt();
+    const char *msg = world::servicePadPrompt();
+    if (!msg) msg = world::jobPrompt();
     if (!msg) {
         if (world::onFoot) {
             const int venue = world::venueAtDoorKind();
@@ -822,6 +823,7 @@ void game_loop() {
     bool stationKey = mtz_input::take_station();
     bool sirenKey = mtz_input::take_siren();
     bool sirenAudioKey = mtz_input::take_siren_audio();
+    bool serviceKey = mtz_input::take_service();
     bool press = board::takePress();
     bool back = mtz_input::take_back();
     uint32_t ms = millis();
@@ -1089,17 +1091,29 @@ void game_loop() {
                 setMode(Mode::CityPaused);
                 clicks = 0;
             }
+#if HAS_WORLD
+            if (serviceKey && world::servicePadActive()) {
+                world::servicePadNext();
+                mtz_audio::play(mtz_audio::Sfx::SELECT);
+            }
+#endif
             if (use && !busy) {
 #if HAS_WORLD
-                const int venue = world::venueAtDoorKind();
-                if (venue >= 0) {
-                    venues::open(venue);
-                    mtz_audio::play(mtz_audio::Sfx::SELECT);
-                    setMode(Mode::Venue);
-                    break;
+                if (world::servicePadUse()) {
+                    // handled by the inline service pad prompt
+                } else {
+                    const int venue = world::venueAtDoorKind();
+                    if (venue >= 0) {
+                        venues::open(venue);
+                        mtz_audio::play(mtz_audio::Sfx::SELECT);
+                        setMode(Mode::Venue);
+                        break;
+                    }
+                    useCityAction();
                 }
-#endif
+#else
                 useCityAction();
+#endif
             }
             if (shove && !busy) useShoveAction();
             updateCity(dt, clicks, turn, move, holdTurn, holdMove, boost);

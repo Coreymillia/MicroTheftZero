@@ -186,6 +186,9 @@ public:
                             case SDLK_p:
                                 action = mtz_input::Action::SirenAudio;
                                 return true;
+                            case SDLK_h:
+                                action = mtz_input::Action::Service;
+                                return true;
                             case SDLK_RETURN:
                             case SDLK_KP_ENTER:
                             case SDLK_SPACE:
@@ -310,6 +313,7 @@ std::vector<ScriptEvent> parse_script(const char* text) {
             else if (name == "station") events.push_back({frame, mtz_input::Action::Station});
             else if (name == "siren") events.push_back({frame, mtz_input::Action::Siren});
             else if (name == "sirenaudio") events.push_back({frame, mtz_input::Action::SirenAudio});
+            else if (name == "service") events.push_back({frame, mtz_input::Action::Service});
             else if (name == "press") events.push_back({frame, mtz_input::Action::Press});
             else if (name == "back") events.push_back({frame, mtz_input::Action::Back});
         }

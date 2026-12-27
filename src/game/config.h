@@ -120,6 +120,17 @@
 #define STATS_HEAT_EVADE     3.0f    // calm per evaded chase
 #define STATS_HEAT_SAFEHOUSE 6.0f    // calm per safe-house wanted clear
 
+// ---------- Repair kits and service pads -------------------------------------
+#define REPAIR_KITS          2       // random repair kits on the map at once
+#define HERO_REPAIR_PICKUP   15.0f   // hero durability restored by one repair kit
+#define REPAIR_KIT_MIN_PLAYER_DIST 4.0f // repair kits spawn away from the player
+#define REPAIR_KIT_MIN_GAP   6.0f    // spacing between active repair kits
+#define SERVICE_PAD_RADIUS   0.80f   // how close the hero car must be to a service pad
+#define SERVICE_PAD_STOP_SPEED 0.12f // service prompt needs the hero car nearly stopped
+#define SERVICE_PAINT_COST   5       // paint cost at a service pad (same as garage)
+#define SERVICE_REPAIR_COST_STEP 2   // coins per repair cost step
+#define SERVICE_REPAIR_COST_HEALTH 20.0f // missing durability per repair cost step
+
 // ---------- Hero car durability and upgrades ---------------------------------
 #define HERO_HEALTH_MAX       100.0f  // durability of the owned starter car
 #define HERO_CRASH_COOLDOWN   0.55f   // seconds between two damaging impacts

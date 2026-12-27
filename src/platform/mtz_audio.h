@@ -16,6 +16,7 @@ enum class Sfx : unsigned char {
     STAR_UP,
     STAR_DOWN,
     SNIPE,
+    REPAIR,
     COUNT
 };
 

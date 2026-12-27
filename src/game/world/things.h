@@ -125,7 +125,7 @@ HOT void drawStack(int cx, int base, int r, int n, int z8) {   // coins lying on
 }
 
 // ---------- From far to near -------------------------------------------------------------
-enum Kind : uint8_t { T_PALM, T_LAMP, T_CAR, T_BODY, T_FALLEN, T_PERSON, T_COIN, T_DROP, T_ME, T_FOOT, T_BEACH, T_JOB, T_SNIPE };
+enum Kind : uint8_t { T_PALM, T_LAMP, T_CAR, T_BODY, T_FALLEN, T_PERSON, T_COIN, T_DROP, T_ME, T_FOOT, T_BEACH, T_JOB, T_SNIPE, T_PAD, T_REPAIR };
 struct Thing {
   int32_t z, x, wx, wy;    // as the camera sees it, and its place in 1/4096 cell
   Kind kind;
@@ -315,6 +315,39 @@ HOT void drawThing(const Thing &t) {
       rect(sx - r / 2, cy - r / 2, sx - r / 2 + max<int>(1, r / 3), cy - r / 2 + max<int>(1, r / 3), C_WHITE, z8);
       break;
     }
+    case T_PAD: {
+      const int pr = max<int>(4, k * 42 >> 16);
+      const int pry = max<int>(2, k * 20 >> 16);
+      const int gy = base - 1;
+      disc(sx, gy, pr + 3, pry + 2, C_BLACK, z8);
+      disc(sx, gy, pr + 2, pry + 1, C_YEL, z8);
+      disc(sx, gy, pr, pry, C_WHITE, z8);
+      disc(sx, gy, max<int>(1, pr - 4), max<int>(1, pry - 2), C_BLUE, z8);
+      const int cw = max<int>(1, pr / 4), ch = max<int>(1, pry / 2);
+      rect(sx - cw, gy - ch, sx + cw + 1, gy + ch + 1, C_WHITE, z8);
+      rect(sx - max<int>(1, cw / 2), gy - ch * 2, sx + max<int>(1, cw / 2) + 1, gy + ch * 2 + 1, C_WHITE, z8);
+      const int bob = (int)(sinf(me.t * 3.5f) * 1.5f);
+      const int by = base - max<int>(10, k * 66 >> 16) - bob;
+      const int br = max<int>(2, k * 13 >> 16);
+      disc(sx, by, br + 1, br + 1, C_BLACK, z8);
+      disc(sx, by, br, br, C_YEL, z8);
+      const int bc = max<int>(1, br / 3);
+      rect(sx - bc, by - br / 2, sx + bc + 1, by + br / 2 + 1, C_BLUE, z8);
+      rect(sx - br / 2, by - bc, sx + br / 2 + 1, by + bc + 1, C_BLUE, z8);
+      break;
+    }
+    case T_REPAIR: {
+      const int r = max<int>(2, k * 20 >> 16);
+      const int bob = (int)(sinf(me.t * 5.0f + t.wx * 0.01f) * 1.5f);
+      const int cy = base - r * 2 - 2 - bob;
+      disc(sx, base, r + 1, max<int>(1, r / 2), C_BLACK, z8);
+      rect(sx - r, cy - r, sx + r + 1, cy + r + 1, C_BLACK, z8);
+      rect(sx - r + 1, cy - r + 1, sx + r, cy + r, C_BLUE, z8);
+      const int cw = max<int>(1, r / 2), ch = max<int>(1, r / 4);
+      rect(sx - cw, cy - ch, sx + cw + 1, cy + ch + 1, C_WHITE, z8);
+      rect(sx - ch, cy - cw, sx + ch + 1, cy + cw + 2, C_WHITE, z8);
+      break;
+    }
     case T_ME: {
       const bool cop = mePaint == COPCAR;
       drawCar(t.wx, t.wy, t.c, t.s, PAINTS[mePaint], {braking, cop, cop && copSiren});
@@ -340,6 +373,8 @@ void drawThings() {
   for (int i = 0; i < DROPS; i++) if (drops[i].n) addAt(drops[i].x, drops[i].y, T_DROP, i);
   if (jobActive()) addAt(jobTargetX(), jobTargetY(), T_JOB, 0);
   for (int i = 0; i < SNIPE_ACTIVE; i++) if (snipes[i].active) addAt(snipes[i].x, snipes[i].y, T_SNIPE, (uint8_t)i);
+  for (int i = 0; i < SERVICE_PAD_COUNT; i++) addAt(servicePads[i].x, servicePads[i].y, T_PAD, (uint8_t)i);
+  for (int i = 0; i < REPAIR_KITS; i++) if (repairKits[i].active) addAt(repairKits[i].x, repairKits[i].y, T_REPAIR, (uint8_t)i);
   for (int i = 0; i < BEACH_MAX; i++)
     if (beachProps[i].active)
       addThing((int32_t)(beachProps[i].x * 4096), (int32_t)(beachProps[i].y * 4096), T_BEACH, i, 0, 0, 250);

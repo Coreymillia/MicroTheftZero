@@ -54,6 +54,15 @@ display/input/persistence layer.
   a pulsing target on the map, and a floating world beacon; taxi pickup and
   drop-off need the car slowed down. Job times, rewards, and radii live in
   `config.h`, and active jobs persist in the save.
+- **Service pads & repair kits:** four painted service circles stand out on the
+  map and in the world (central park, Harbor plaza, north-east park and
+  north-west park). Park the hero car on one and an inline prompt appears with
+  no full-screen menu: `H` cycles REPAIR, PAINT and ARMOR/ENGINE/TURBO upgrade
+  options, and `E` pays and applies the selected one (repairs cost 2 coins per
+  started 20 missing durability; paint 5; upgrades 10/25). Two random blue
+  repair kits spawn on walkable/drivable land and restore +15 hero durability
+  when collected on foot or with the hero car. The Safe House still repairs
+  fully for free, and flame-out still regenerates the car at full durability.
 - **Harbor District:** the south-east waterfront blocks are redrawn into a
   distinct low-rise industrial district with teal/rust warehouses, yellow roof
   trim, big loading bays, street lamps, a small open plaza, yellow map blocks,
@@ -140,6 +149,7 @@ display/input/persistence layer.
 | Boost (in the city) | Shift |
 | Siren toggle (stolen police car) | G |
 | Siren audio toggle (wanted chirps + cop loop) | P |
+| Service pad: cycle repair / paint / upgrade option | H |
 | Map (free city) | M |
 | Toggle radio | R |
 | Cycle radio station (in car) | T |
@@ -208,6 +218,7 @@ The packaged artifact is written to `dist/` (current version: `0.2.2`,
 | ![](screenshot/microtheft-settings.png) | ![](screenshot/microtheft-view.png) |
 | ![](screenshot/microtheft-howto.png) | ![](screenshot/microtheft-goals.png) |
 | ![](screenshot/microtheft-stats.png) | ![](screenshot/microtheft-snipes.png) |
+| ![](screenshot/microtheft-service.png) | |
 
 
 ## Credits and license

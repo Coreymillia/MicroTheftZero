@@ -98,6 +98,27 @@ HOT void drawMap(const MapView &m) {
       }
     }
   }
+  // Service pads stand out as yellow rings with a blue centre.
+  for (int i = 0; i < SERVICE_PAD_COUNT; i++) {
+    const float px0 = servicePads[i].x - m.midX, py0 = servicePads[i].y - m.midY;
+    const int a = (int)lroundf((py0 * c - px0 * s) * m.px), b = (int)lroundf(-(px0 * c + py0 * s) * m.px);
+    if (a * a + b * b >= reach * reach) continue;
+    const int px = m.cx + a, py = m.cy + b;
+    const int size = m.r ? 3 : (m.px >= 5 ? 5 : 4);
+    disc(px, py, size + 1, size + 1, C_BLACK, -1);
+    disc(px, py, size, size, C_YEL, -1);
+    disc(px, py, max(1, size / 2), max(1, size / 2), C_BLUE, -1);
+  }
+  // Random repair kits.
+  for (auto &k : repairKits) if (k.active) {
+    const float kx = k.x - m.midX, ky = k.y - m.midY;
+    const int a = (int)lroundf((ky * c - kx * s) * m.px), b = (int)lroundf(-(kx * c + ky * s) * m.px);
+    if (a * a + b * b >= reach * reach) continue;
+    const int px = m.cx + a, py = m.cy + b;
+    const int size = m.r ? 2 : (m.px >= 5 ? 4 : 3);
+    disc(px, py, size + 1, size + 1, C_BLACK, -1);
+    disc(px, py, size, size, ((int)(me.t * 5) & 1) ? C_WHITE : C_BLUE, -1);
+  }
   if (jobActive()) {
     const float jx = jobTargetX() - m.midX, jy = jobTargetY() - m.midY;
     const int a = (int)lroundf((jy * c - jx * s) * m.px), b = (int)lroundf(-(jx * c + jy * s) * m.px);

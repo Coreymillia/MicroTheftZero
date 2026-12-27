@@ -11,6 +11,8 @@
 #include "foot.h"
 #include "jobs.h"
 #include "snipes.h"
+#include "repairs.h"
+#include "services.h"
 #include "save.h"
 
 namespace world {
@@ -54,6 +56,8 @@ void reset() {          // a new game
   placeCoins();
   placePeople();
   placeSnipes();
+  placeRepairKits();
+  serviceOption = SVC_REPAIR;
 }
 
 void init() {           // once, after the start
@@ -145,6 +149,7 @@ void update(float dt, int clicks = 0, int turn = 0, int move = 0, int holdTurn =
   movePeople(dt);
   updateJob(dt);
   updateSnipes(dt);
+  updateRepairKits(dt);
   moveSky(dt, rnd());
   moveCamera(dt);
 }
