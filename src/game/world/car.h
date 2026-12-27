@@ -3,6 +3,7 @@
 // nobody plays.
 #include "island.h"
 #include "job.h"
+#include "snipe.h"
 #include "platform/mtz_audio.h"
 
 namespace world {

@@ -132,6 +132,7 @@ void updateJob(float dt) {
   const uint8_t type = job.type;
   job = {};
   addCoins(reward);
+  stats::onJobDone(type == JOB_DELIVERY);
   snprintf(jobSpeech, sizeof jobSpeech, type == JOB_DELIVERY ? "DELIVERED! +%d" : "FARE PAID! +%d", reward);
   say(jobSpeech, 2.6f);
 }

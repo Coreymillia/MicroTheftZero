@@ -5,11 +5,13 @@
 namespace world {
 
 void policeHit();       // police.h
+void policeFight();     // police.h
 
 // Gradual damage to the owned hero car from hard impacts.
 // Random non-hero cars can catch fire when hit hard.
 void igniteBody(Body &b, float seconds = WORLD_CAR_BURN_SECONDS) {
   if (b.burning) return;
+  if (b.paint == COPCAR) stats::onPoliceCarBurned();
   b.burning = true;
   b.burnT = seconds;
   b.v = 0;
@@ -77,7 +79,10 @@ void bumps() {
       const float pdist = max(0.01f, hypotf(pdx, pdy));
       const bool copRams = (cvx * pdx + cvy * pdy) / pdist > 0.05f;
       const bool hit = collide(p, b, 0.4f, true);
-      if (hit && copRams && b.mode == CHASES && rel >= WORLD_COP_HIT_SPEED) policeHit();
+      if (hit && b.mode == CHASES && rel >= WORLD_COP_HIT_SPEED) {
+        policeFight();
+        if (copRams) policeHit();
+      }
       if (hit) {
         damageHero(rel);
         if (rel >= WORLD_CAR_FIRE_MIN_SPEED) {

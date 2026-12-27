@@ -15,12 +15,16 @@ int starFrom = 0;                  // the first of the new ones
 float footStarCool = 0;            // slows down star gain from on-foot fights
 bool sirenSoundOn = true;          // P toggles police siren audio
 bool seen = false;                 // a police car sees the player
+float copFightCool = 0;            // avoids counting one collision every frame
 
 void addStars(int n) {
   starFrom = starNew > 0 ? min(starFrom, stars) : stars;
   const int before = stars;
   stars = min(MAX_STARS, stars + n);
-  if (stars > before && sirenSoundOn) mtz_audio::play(mtz_audio::Sfx::STAR_UP);
+  if (stars > before) {
+    if (sirenSoundOn) mtz_audio::play(mtz_audio::Sfx::STAR_UP);
+    stats::onStarsEarned(stars - before);
+  }
   if (stars >= MAX_STARS) goals::onWantedMax();
   starLeft = WORLD_STAR_SECONDS;
   starNew = 1.2f;
@@ -33,10 +37,12 @@ void addFootStars(int n) {
 void coolDown(float dt) {
   if (footStarCool > 0) footStarCool = max(0.0f, footStarCool - dt);
   if (starNew > 0) starNew -= dt;
+  if (copFightCool > 0) copFightCool = max(0.0f, copFightCool - dt);
   if (stars && !seen && (starLeft -= dt) <= 0) {
     stars--;
     starLeft = WORLD_STAR_SECONDS;
     if (sirenSoundOn) mtz_audio::play(mtz_audio::Sfx::STAR_DOWN);
+    if (stars == 0) stats::onEvaded();
   }
 }
 
@@ -53,6 +59,11 @@ float copIn = 0, held = 0, caughtFor = 0;  // until the next car; next to one fo
 int lost = 0;                              // coins that are lost this time
 int copHits = 0;                           // hits so far
 float hitLeft = 0;                         // time since the last one, counted down
+void policeFight() {
+  if (copFightCool > 0) return;
+  copFightCool = 1.0f;
+  stats::onPoliceFight();
+}
 
 // Nothing between two places? `drive`: water is in the way too.
 bool freeLine(float x0, float y0, float x1, float y1, bool drive = false) {
@@ -234,6 +245,7 @@ void policeHit() {   // a police car ran into the player
 }
 
 void letGo() {       // after the message: no stars, half the coins, and on
+  stats::onCaught();
   coins -= lost;
   stars = copHits = 0;
   starNew = hitLeft = toTurn = 0;
@@ -242,6 +254,7 @@ void letGo() {       // after the message: no stars, half the coins, and on
 void placePolice() {
   stars = copHits = 0;
   starLeft = starNew = copIn = held = caughtFor = hitLeft = 0;
+  copFightCool = 0;
   footStarCool = 0;
   seen = false;
 }

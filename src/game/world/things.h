@@ -125,7 +125,7 @@ HOT void drawStack(int cx, int base, int r, int n, int z8) {   // coins lying on
 }
 
 // ---------- From far to near -------------------------------------------------------------
-enum Kind : uint8_t { T_PALM, T_LAMP, T_CAR, T_BODY, T_FALLEN, T_PERSON, T_COIN, T_DROP, T_ME, T_FOOT, T_BEACH, T_JOB };
+enum Kind : uint8_t { T_PALM, T_LAMP, T_CAR, T_BODY, T_FALLEN, T_PERSON, T_COIN, T_DROP, T_ME, T_FOOT, T_BEACH, T_JOB, T_SNIPE };
 struct Thing {
   int32_t z, x, wx, wy;    // as the camera sees it, and its place in 1/4096 cell
   Kind kind;
@@ -299,6 +299,22 @@ HOT void drawThing(const Thing &t) {
       disc(sx, cy, max<int>(1, w / 2), max<int>(1, h / 2), C_WHITE, z8);
       break;
     }
+    case T_SNIPE: {
+      const Snipe &s = snipes[t.idx];
+      static const uint8_t COL[SNIPE_VARIANTS] = {C_PINK, C_BLUE, C_YEL, C_MINT, C_LILAC, C_WHITE};
+      const int r = max<int>(2, k * 24 >> 16);
+      const int bob = (int)(sinf(me.t * 5.0f + s.x * 3.0f) * 1.5f);
+      const int cy = base - r * 2 - bob;
+      const uint8_t col = COL[s.variant % SNIPE_VARIANTS];
+      disc(sx, base, r + 1, max<int>(1, r / 2), C_BLACK, z8);
+      disc(sx, cy, r + 1, r + 1, C_BLACK, z8);
+      disc(sx, cy, r, r, col, z8);
+      disc(sx + r, cy - r, max<int>(1, r * 2 / 3 + 1), max<int>(1, r * 2 / 3 + 1), C_BLACK, z8);
+      disc(sx + r, cy - r, max<int>(1, r * 2 / 3), max<int>(1, r * 2 / 3), col, z8);
+      rect(sx + r * 2 - 1, cy - r, sx + r * 2 + max<int>(1, r / 2), cy - r + max<int>(1, r / 3), C_YEL, z8);
+      rect(sx - r / 2, cy - r / 2, sx - r / 2 + max<int>(1, r / 3), cy - r / 2 + max<int>(1, r / 3), C_WHITE, z8);
+      break;
+    }
     case T_ME: {
       const bool cop = mePaint == COPCAR;
       drawCar(t.wx, t.wy, t.c, t.s, PAINTS[mePaint], {braking, cop, cop && copSiren});
@@ -323,6 +339,7 @@ void drawThings() {
   for (int i = 0; i < WALKERS; i++) if (people[i].mood) addAt(people[i].x, people[i].y, T_PERSON, i);
   for (int i = 0; i < DROPS; i++) if (drops[i].n) addAt(drops[i].x, drops[i].y, T_DROP, i);
   if (jobActive()) addAt(jobTargetX(), jobTargetY(), T_JOB, 0);
+  for (int i = 0; i < SNIPE_ACTIVE; i++) if (snipes[i].active) addAt(snipes[i].x, snipes[i].y, T_SNIPE, (uint8_t)i);
   for (int i = 0; i < BEACH_MAX; i++)
     if (beachProps[i].active)
       addThing((int32_t)(beachProps[i].x * 4096), (int32_t)(beachProps[i].y * 4096), T_BEACH, i, 0, 0, 250);

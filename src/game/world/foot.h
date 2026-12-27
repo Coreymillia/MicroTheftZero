@@ -334,6 +334,8 @@ void shoveNearby() {
   const float dx = p->x - foot.x, dy = p->y - foot.y;
   const float d = max(0.01f, hypotf(dx, dy));
   const float ux = dx / d, uy = dy / d;
+  stats::onShove(isPolice(p->who));
+  const bool fightKo = p->brave && p->fighting && p->fightHp <= 1;
   if (p->brave && p->fighting && p->fightHp > 1) {
     p->fightHp--;
     p->anger = max(p->anger, 5.0f);
@@ -355,6 +357,7 @@ void shoveNearby() {
     else { p->fightHp = 0; p->fighting = false; p->anger = 0; }
   }
   knock(*p, ux * 0.65f, uy * 0.65f);
+  if (fightKo) stats::onFightWon();
   mtz_audio::play(mtz_audio::Sfx::SHOVE);
   if (p->brave && p->fightHp > 0) say(fightLine(*p));
   else say(pickLine(SHOVE_LINES, sizeof SHOVE_LINES / sizeof *SHOVE_LINES));
@@ -509,6 +512,7 @@ void heroCatchFire() {
 // A stolen or ordinary car can catch fire and simply burn away.
 void carCatchFire() {
   if (onFoot || meHero) return;
+  if (mePaint == COPCAR) stats::onPoliceCarBurned();
   if (Body *b = exitCar()) {
     b->hero = false;
     b->burning = true;

@@ -455,7 +455,11 @@ void renderGarage() {
 // ---------- Safe house -----------------------------------------------------------
 void openSafe() {
   if (world::stars > 0 && world::sirenSoundOn) mtz_audio::play(mtz_audio::Sfx::STAR_DOWN);
-  if (world::stars > 0) goals::onSafeHouseCleared();
+  if (world::stars > 0) {
+    goals::onSafeHouseCleared();
+    stats::onEvaded();
+    stats::calm(STATS_HEAT_SAFEHOUSE);
+  }
   if (!world::heroBurning) world::heroHealth = HERO_HEALTH_MAX;
   world::stars = 0;
   world::copHits = 0;

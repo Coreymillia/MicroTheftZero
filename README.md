@@ -97,6 +97,21 @@ display/input/persistence layer.
   holding still next to a car for 2 seconds. Ramming a police car from behind
   no longer counts as a police hit, and cop cars can catch fire like other
   cars. The Safe House still clears all wanted stars if you can reach it.
+- **Snipe hunt:** three hidden snipes are always out in the city on dry
+  walkable/drivable land (streets, sidewalks, parks, plazas, grass and beach),
+  never shown on the map. Walk or drive over one to collect it; a new one
+  spawns elsewhere. Collected snipes come in six colour variants (ROSE, SKY,
+  GOLD, MINT, LILAC, PEARL) and are never spent. The total and per-variant
+  counts live in the **STATS** page rather than on the main HUD; press Enter on
+  the SNIPES row to open the collection page.
+- **Profile stats and style rating:** the **STATS** page (right of the two goals
+  pages, in **GOALS**) shows lifetime play time, coins, snipes, jobs, shoves,
+  people hit by car, police fights, police cars burned, times caught/evaded,
+  street fights won, and stars earned. A smoothed aggression meter rates your
+  play style from `CHILL CRUISER` through `CITY REGULAR`, `TROUBLEMAKER`,
+  `MENACE`, and `MANIAC`; trouble raises it, snipes/coins/jobs/evading and quiet
+  driving cool it down. Stats are stored in their own profile save and survive
+  New Game and Continue.
 - **Career goals:** a **GOALS** entry in the main menu shows two pages of
   persistent milestones with checkboxes and progress. Page 1 covers 10/50/100
   coins earned, taking a car from each driver type, visiting all five venues,
@@ -192,6 +207,7 @@ The packaged artifact is written to `dist/` (current version: `0.2.2`,
 | ![](screenshot/microtheft-road3d.png) | |
 | ![](screenshot/microtheft-settings.png) | ![](screenshot/microtheft-view.png) |
 | ![](screenshot/microtheft-howto.png) | ![](screenshot/microtheft-goals.png) |
+| ![](screenshot/microtheft-stats.png) | ![](screenshot/microtheft-snipes.png) |
 
 
 ## Credits and license

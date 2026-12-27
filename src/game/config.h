@@ -99,6 +99,27 @@
 #define JOB_TAXI_RADIUS      1.0f    // cells from the target that count as arrival
 #define JOB_TAXI_STOP_SPEED  0.22f   // taxi pickup/drop-off needs the car this slow
 
+// ---------- Snipe hunt and profile stats -------------------------------------
+#define SNIPE_ACTIVE         3       // hidden snipes in the city at once
+#define SNIPE_VARIANTS       6       // collectible colour variants
+#define SNIPE_PICKUP_FOOT    0.32f   // cells from a snipe that collect it on foot
+#define SNIPE_PICKUP_CAR     0.12f   // extra radius when a car touches a snipe
+#define SNIPE_MIN_PLAYER_DIST 3.5f   // never spawn right on top of the player
+#define SNIPE_MIN_GAP        4.0f    // spacing between active snipes
+#define STATS_HEAT_MAX       100.0f  // top of the aggression meter
+#define STATS_HEAT_COOL_PER_SEC 0.12f // quiet-time cooling on the aggression meter
+#define STATS_HEAT_SHOVE     4.0f    // heat per pedestrian shove
+#define STATS_HEAT_CAR_HIT   7.0f    // heat per person hit with a car
+#define STATS_HEAT_FIGHT_WIN 5.0f    // heat per street fight won
+#define STATS_HEAT_POLICE_FIGHT 6.0f // heat per player/police collision
+#define STATS_HEAT_COP_BURN  10.0f   // heat per police car burned
+#define STATS_HEAT_CAUGHT    4.0f    // heat per time busted
+#define STATS_HEAT_COIN      0.06f   // calm per coin collected
+#define STATS_HEAT_SNIPE     2.0f    // calm per snipe collected
+#define STATS_HEAT_JOB       4.0f    // calm per completed job
+#define STATS_HEAT_EVADE     3.0f    // calm per evaded chase
+#define STATS_HEAT_SAFEHOUSE 6.0f    // calm per safe-house wanted clear
+
 // ---------- Hero car durability and upgrades ---------------------------------
 #define HERO_HEALTH_MAX       100.0f  // durability of the owned starter car
 #define HERO_CRASH_COOLDOWN   0.55f   // seconds between two damaging impacts

@@ -1,6 +1,7 @@
 #pragma once
 // The free city mode: begin, one step, one picture. The rest of the game only
 // uses this file.
+#include "stats.h"
 #include "goals.h"
 #include "crashes.h"
 #include "people.h"
@@ -9,6 +10,7 @@
 #include "hud.h"
 #include "foot.h"
 #include "jobs.h"
+#include "snipes.h"
 #include "save.h"
 
 namespace world {
@@ -51,6 +53,7 @@ void reset() {          // a new game
   placePolice();
   placeCoins();
   placePeople();
+  placeSnipes();
 }
 
 void init() {           // once, after the start
@@ -141,6 +144,7 @@ void update(float dt, int clicks = 0, int turn = 0, int move = 0, int holdTurn =
   moveCoins(dt);
   movePeople(dt);
   updateJob(dt);
+  updateSnipes(dt);
   moveSky(dt, rnd());
   moveCamera(dt);
 }

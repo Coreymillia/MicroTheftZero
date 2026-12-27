@@ -119,6 +119,11 @@ void buildSfx(Buf &out, Sfx id) {
             addTone(out, 0.0f, 0.09f, 660.0f, 660.0f, 0.15f, 2);
             addTone(out, 0.09f, 0.15f, 440.0f, 392.0f, 0.15f, 2);
             break;
+        case Sfx::SNIPE:
+            addTone(out, 0.0f, 0.055f, 1175.0f, 1568.0f, 0.20f, 2);
+            addTone(out, 0.065f, 0.06f, 1568.0f, 1319.0f, 0.20f, 2);
+            addTone(out, 0.135f, 0.12f, 1760.0f, 1760.0f, 0.17f, 2);
+            break;
         default:
             break;
     }

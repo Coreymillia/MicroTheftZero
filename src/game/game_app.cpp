@@ -16,6 +16,7 @@
 #include "menu.h"
 #include "mode.h"
 #include "world/goals.h"
+#include "world/stats.h"
 #if HAS_WORLD
 #include "world/world.h"
 #include "world/settings.h"
@@ -39,7 +40,8 @@ constexpr int kRideCount = HAS_WORLD ? (int)RIDES : (int)RIDES - 1;
 int ride = FIRST_RIDE;
 Mode settingsFrom = Mode::Menu;
 int howPage = 1;   // 0 = Street Mode, 1 = Free City, 2 = Driving
-int goalsPage = 0;   // 0 = basic goals, 1 = advanced goals
+int goalsPage = 0;   // 0 = basic goals, 1 = advanced goals, 2 = stats
+bool snipePage = false;   // stats page: snipes sub-page open
 bool quitRequested = false;
 bool cityNeedsRender = true;
 bool mapFromCity = false;
@@ -47,6 +49,7 @@ char volumeToast[48];
 float volumeToastT = 0;
 bool saveAvailable = false;
 float autoSaveT = 0;
+float statsSaveT = 0;
 int lastDistrict = 0;
 
 struct RadioStation {
@@ -294,7 +297,16 @@ void startCity(bool walk = false) {
     lastDistrict = 0;
 }
 
+void saveStats() {
+    if (!stats::dirty) return;
+    uint8_t buf[stats::SAVE_BYTES];
+    const int n = stats::writeState(buf, sizeof buf);
+    if (n > 0) prefs.putBytes("stats", buf, n);
+    stats::dirty = false;
+}
+
 void saveGame() {
+    saveStats();
     if (world::outFor > 0 || world::grabTarget >= 0 || world::caughtFor > 0) return;
     uint8_t buf[world::SAVE_BYTES];
     const uint8_t r = ride == STREET_MODE ? 1 : 0;
@@ -451,7 +463,7 @@ void setMode(Mode m) {
     if (m == Mode::Intro) intro::reset();
     if (m == Mode::View || (m == Mode::Settings && settingsFrom == Mode::Menu)) wakeCity();
     if (m == Mode::HowTo) howPage = 1;
-    if (m == Mode::Goals) goalsPage = 0;
+    if (m == Mode::Goals) { goalsPage = 0; snipePage = false; }
     if (m == Mode::Loading) loading::next();
     if (m == Mode::Play || m == Mode::View || m == Mode::Settings) game::reset();
 }
@@ -617,6 +629,121 @@ void drawGoals(int page) {
     gfx->print(back);
 }
 
+void drawCenteredText(const char *s, int y, uint16_t col) {
+    gfx->setTextSize(1);
+    gfx->setTextColor(col);
+    gfx->setCursor(screen::cx - (int)strlen(s) * 3, y);
+    gfx->print(s);
+}
+
+uint16_t heatColour(float heat) {
+    if (heat < 15.0f) return C(0x50ff90);
+    if (heat < 35.0f) return C(0x3ef0ff);
+    if (heat < 55.0f) return C(0xffd84a);
+    if (heat < 78.0f) return C(0xff9a3e);
+    return C(0xff4a4a);
+}
+
+void formatPlayTime(char *buf, int n, float seconds) {
+    int t = seconds > 0.0f ? (int)seconds : 0;
+    const int h = t / 3600, m = (t / 60) % 60;
+    if (h > 0) snprintf(buf, n, "%dH %02dM", h, m);
+    else snprintf(buf, n, "%02d:%02d", m, t % 60);
+}
+
+void drawStats() {
+    fullFrame();
+    gfx->fillScreen(C(0x14002e));
+    gfx->setTextSize(2);
+    gfx->setTextColor(C(0xff3ea5));
+    const char *title = "STATS";
+    gfx->setCursor(screen::cx - (int)strlen(title) * 6, 4);
+    gfx->print(title);
+    char buf[48];
+    snprintf(buf, sizeof buf, "STYLE: %s", stats::ratingName());
+    drawCenteredText(buf, 24, heatColour(stats::state.heat));
+    const int bx = 76, by = 36, bw = 168, bh = 5;
+    gfx->fillRect(bx, by, bw, bh, C(0x2a1240));
+    const int fw = (int)(bw * stats::state.heat / STATS_HEAT_MAX + 0.5f);
+    if (fw > 0) gfx->fillRect(bx, by, fw, bh, heatColour(stats::state.heat));
+    gfx->drawRect(bx - 1, by - 1, bw + 2, bh + 2, C(0x8a3ab0));
+
+    static const char *const labels[12] = {
+        "TIME", "COINS", "SNIPES", "JOBS", "SHOVED", "PEOPLE HIT",
+        "COP FIGHTS", "COP CARS BURNED", "CAUGHT", "EVADED", "STREET FIGHTS", "STARS EARNED"
+    };
+    char vals[12][20];
+    formatPlayTime(vals[0], sizeof vals[0], stats::state.playTime);
+    snprintf(vals[1], sizeof vals[1], "%d", stats::state.coinsCollected);
+    snprintf(vals[2], sizeof vals[2], "%d", stats::state.snipesTotal);
+    snprintf(vals[3], sizeof vals[3], "%d", stats::state.jobsDone);
+    snprintf(vals[4], sizeof vals[4], "%d", stats::state.peopleShoved);
+    snprintf(vals[5], sizeof vals[5], "%d", stats::state.peopleHitCar);
+    snprintf(vals[6], sizeof vals[6], "%d", stats::state.policeFights);
+    snprintf(vals[7], sizeof vals[7], "%d", stats::state.policeCarsBurned);
+    snprintf(vals[8], sizeof vals[8], "%d", stats::state.caught);
+    snprintf(vals[9], sizeof vals[9], "%d", stats::state.evaded);
+    snprintf(vals[10], sizeof vals[10], "%d", stats::state.fightsWon);
+    snprintf(vals[11], sizeof vals[11], "%d", stats::state.starsEarned);
+    for (int i = 0; i < 12; i++) {
+        const int col = i < 6 ? 0 : 1;
+        const int row = i % 6;
+        const int x = col == 0 ? 8 : 164;
+        const int y = 54 + row * 12;
+        if (i == 2) {
+            gfx->fillRoundRect(x - 2, y - 1, 152, 11, 3, C(0x3a145a));
+            gfx->drawRoundRect(x - 2, y - 1, 152, 11, 3, C(0xffd84a));
+        }
+        gfx->setTextSize(1);
+        gfx->setTextColor(i == 2 ? C(0xffd84a) : C(0xffffff));
+        gfx->setCursor(x, y);
+        gfx->print(labels[i]);
+        const int vw = (int)strlen(vals[i]) * 6;
+        gfx->setTextColor(i == 2 ? C(0xffffff) : C(0xffd84a));
+        gfx->setCursor(x + 148 - vw, y);
+        gfx->print(vals[i]);
+    }
+    drawCenteredText("LEFT/RIGHT: PAGE  ENTER: SNIPES", 134, C(0xffb8e0));
+    drawCenteredText("ESC: BACK", 146, C(0xffb8e0));
+}
+
+void drawSnipeCollection() {
+    fullFrame();
+    gfx->fillScreen(C(0x14002e));
+    gfx->setTextSize(2);
+    gfx->setTextColor(C(0xff3ea5));
+    const char *title = "SNIPE COLLECTION";
+    gfx->setCursor(screen::cx - (int)strlen(title) * 6, 4);
+    gfx->print(title);
+    char buf[40];
+    snprintf(buf, sizeof buf, "TOTAL %d", stats::state.snipesTotal);
+    drawCenteredText(buf, 23, C(0xffd84a));
+    static const uint16_t cols[SNIPE_VARIANTS] = {C(0xff3ea5), C(0x2a7aff), C(0xffd84a), C(0x8fe3c0), C(0xb7a6ff), C(0xffffff)};
+    for (int i = 0; i < SNIPE_VARIANTS; i++) {
+        const int col = i % 3, row = i / 3;
+        const int x = 14 + col * 100, y = 36 + row * 52, w = 92, h = 48;
+        const int count = stats::state.snipes[i];
+        const bool owned = count > 0;
+        gfx->fillRoundRect(x, y, w, h, 6, C(0x1c0a34));
+        gfx->drawRoundRect(x, y, w, h, 6, owned ? cols[i] : C(0x3a2060));
+        const int cx = x + w / 2, sy = y + 16;
+        const uint16_t fc = owned ? cols[i] : C(0x3a2060);
+        gfx->fillRoundRect(cx - 9, sy - 8, 18, 14, 6, fc);
+        gfx->fillRoundRect(cx + 3, sy - 12, 9, 9, 4, fc);
+        gfx->fillRect(cx + 12, sy - 8, 4, 3, C(0xffd84a));
+        gfx->fillRect(cx + 6, sy - 10, 2, 2, C(0x0a0014));
+        gfx->setTextSize(1);
+        gfx->setTextColor(owned ? C(0xffffff) : C(0x8a7aa8));
+        gfx->setCursor(cx - (int)strlen(stats::SNIPE_NAMES[i]) * 3, y + 26);
+        gfx->print(stats::SNIPE_NAMES[i]);
+        snprintf(buf, sizeof buf, "COUNT %d", count);
+        gfx->setTextColor(owned ? C(0xffd84a) : C(0x8a7aa8));
+        gfx->setCursor(cx - (int)strlen(buf) * 3, y + 36);
+        gfx->print(buf);
+    }
+    drawCenteredText("ENTER/ESC: BACK", 150, C(0xffb8e0));
+}
+
 }  // namespace
 
 void game_setup() {
@@ -628,6 +755,10 @@ void game_setup() {
     {
         uint8_t gbuf[goals::SAVE_BYTES];
         goals::readState(gbuf, (int)prefs.getBytes("goals", gbuf, sizeof gbuf));
+    }
+    {
+        uint8_t sbuf[stats::SAVE_BYTES];
+        stats::readState(sbuf, (int)prefs.getBytes("stats", sbuf, sizeof sbuf));
     }
     city::place = min<int>(prefs.getUChar("place", PLACE_DEFAULT), city::PLACES - 1);
     loadSettings();
@@ -759,10 +890,19 @@ void game_loop() {
         switch (mode) {
             case Mode::Intro:
             case Mode::Menu:
+#if HAS_WORLD
+                saveStats();
+#endif
                 quitRequested = true;
                 return;
             case Mode::HowTo:
+                setMode(Mode::Menu);
+                return;
             case Mode::Goals:
+                if (goalsPage == 2 && snipePage) {
+                    snipePage = false;
+                    return;
+                }
                 setMode(Mode::Menu);
                 return;
             case Mode::Settings:
@@ -833,9 +973,25 @@ void game_loop() {
             if (press) setMode(Mode::Menu);
             break;
         case Mode::Goals:
-            if (clicks) goalsPage = wrapIndex(goalsPage + clicks, 2);
-            drawGoals(goalsPage);
-            if (press) setMode(Mode::Menu);
+            if (turn) {
+                goalsPage = wrapIndex(goalsPage + turn, 3);
+                snipePage = false;
+            }
+            if (goalsPage == 2) {
+                if (snipePage) {
+                    drawSnipeCollection();
+                    if (press) snipePage = false;
+                } else {
+                    drawStats();
+                    if (press) {
+                        snipePage = true;
+                        mtz_audio::play(mtz_audio::Sfx::SELECT);
+                    }
+                }
+            } else {
+                drawGoals(goalsPage);
+                if (press) setMode(Mode::Menu);
+            }
             break;
         case Mode::Settings: {
             menu::Change change = menu::updateSettings(clicks, press);
@@ -1049,6 +1205,14 @@ void game_loop() {
                                 !world::onFoot && world::copSiren);
 #else
     mtz_audio::set_siren_active(false);
+#endif
+#if HAS_WORLD
+    if (mode == Mode::City || (mode == Mode::Play && !paused)) stats::tick(dt);
+    if (statsSaveT > 0) statsSaveT -= dt;
+    if (stats::dirty && statsSaveT <= 0) {
+        saveStats();
+        statsSaveT = 10.0f;
+    }
 #endif
     if (goals::dirty) {
         uint8_t gbuf[goals::SAVE_BYTES];
