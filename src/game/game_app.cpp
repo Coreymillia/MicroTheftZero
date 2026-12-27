@@ -47,6 +47,7 @@ char volumeToast[48];
 float volumeToastT = 0;
 bool saveAvailable = false;
 float autoSaveT = 0;
+int lastDistrict = 0;
 
 struct RadioStation {
     const char *label;
@@ -290,6 +291,7 @@ void startCity(bool walk = false) {
     prefs.putBytes("save", &dummy, 0);
     saveAvailable = false;
     autoSaveT = 0;
+    lastDistrict = 0;
 }
 
 void saveGame() {
@@ -471,6 +473,7 @@ bool continueGame() {
     pickRide(savedRide == 1 ? STREET_MODE : FREE_CITY);
     cityNeedsRender = true;
     autoSaveT = 0;
+    lastDistrict = 0;
     setMode(Mode::City);
     return true;
 #else
@@ -932,6 +935,15 @@ void game_loop() {
             }
             if (shove && !busy) useShoveAction();
             updateCity(dt, clicks, turn, move, holdTurn, holdMove, boost);
+            {
+                const float dx = world::onFoot ? world::foot.x : world::me.x;
+                const float dy = world::onFoot ? world::foot.y : world::me.y;
+                const int district = world::districtAt(dx, dy);
+                if (district != lastDistrict) {
+                    lastDistrict = district;
+                    if (const char *name = world::districtName(district)) showToast(name);
+                }
+            }
             drawCity(true);
             drawCityPrompt();
             drawHealth();

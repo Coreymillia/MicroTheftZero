@@ -18,7 +18,7 @@ struct MapView {
 
 HOT void drawMapGround(const MapView &m, float c, float s) {
   static const uint8_t NATURE[G_N] = {0, 0, 0, 0, 0, M_GREEN, M_GREEN, M_SEA, M_SEA, M_SHALLOW, C_WHITE, M_SAND, M_SAND};
-  static const uint8_t BLOCK_COLORS[4] = {M_GREEN, C_LILAC, C_LILACD, C_MINT};
+  static const uint8_t BLOCK_COLORS[5] = {M_GREEN, C_LILAC, C_LILACD, C_MINT, C_YEL};
   uint8_t blockCol[16][16];
   for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) blockCol[y][x] = BLOCK_COLORS[blockKind(x, y)];
   const float ONE = 33554432.0f, k = ONE / m.px;   // 25 bits below the cell, like the ground of the city

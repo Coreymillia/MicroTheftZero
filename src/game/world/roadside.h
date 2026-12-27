@@ -42,7 +42,8 @@ HOT Roadside roadside(int cx, int cy, int k) {   // k: which side of the street
   r.key = sideKey(cx, cy, k);
   r.postX = cx * 4096 + (sv ? side : 2048);
   r.postY = cy * 4096 + (sv ? 2048 : side);
-  r.lamp = bridge || blockKind(nx >> 2, ny >> 2) == TOWERS;
+  const BlockKind bk = blockKind(nx >> 2, ny >> 2);
+  r.lamp = bridge || bk == TOWERS || bk == WAREHOUSE;
   r.post = !isSet(broken, r.key);
   const int park = k ? 3154 : 942;
   const uint32_t h = hash((cy & (MAP - 1)) * 4096 + (cx & (MAP - 1)) * 2 + k);

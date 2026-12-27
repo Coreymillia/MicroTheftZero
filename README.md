@@ -54,6 +54,12 @@ display/input/persistence layer.
   a pulsing target on the map, and a floating world beacon; taxi pickup and
   drop-off need the car slowed down. Job times, rewards, and radii live in
   `config.h`, and active jobs persist in the save.
+- **Harbor District:** the south-east waterfront blocks are redrawn into a
+  distinct low-rise industrial district with teal/rust warehouses, yellow roof
+  trim, big loading bays, street lamps, a small open plaza, yellow map blocks,
+  and a `HARBOR DISTRICT` toast when you enter it. It uses the existing roads
+  and save coordinates, so it is low-risk. A larger countryside expansion is
+  still deferred.
 - **Beach props:** dry beach sand has umbrellas, chairs, towels, and balls.
   Walk into them in Street Mode to push chairs and umbrellas around, roll or
   kick balls, and walk over towels.
@@ -145,8 +151,8 @@ cmake --build build/cp0-cross --config Release
 cmake --build build/cp0-cross --config Release --target package
 ```
 
-The packaged artifact is written to `dist/` (current version: `0.2.1`,
-`MicroTheft_0.2.1_rev1_arm64.deb`).
+The packaged artifact is written to `dist/` (current version: `0.2.2`,
+`MicroTheft_0.2.2_rev1_arm64.deb`).
 
 ## Source layout
 
@@ -166,13 +172,14 @@ The packaged artifact is written to `dist/` (current version: `0.2.1`,
 
 | | |
 | --- | --- |
-| ![](screenshot/microtheft-street.png) | ![](screenshot/microtheft-city.png) |
+| ![](screenshot/microtheft-street.png) | ![](screenshot/microtheft-harbor.png) |
+| ![](screenshot/microtheft-city.png) | ![](screenshot/microtheft-citymap.png) |
 | ![](screenshot/microtheft-arcade.png) | ![](screenshot/microtheft-jobs.png) |
 | ![](screenshot/microtheft-paint.png) | ![](screenshot/microtheft-diner.png) |
 | ![](screenshot/microtheft-road3d.png) | |
-| ![](screenshot/microtheft-citymap.png) | ![](screenshot/microtheft-settings.png) |
-| ![](screenshot/microtheft-view.png) | ![](screenshot/microtheft-howto.png) |
-| ![](screenshot/microtheft-goals.png) | |
+| ![](screenshot/microtheft-settings.png) | ![](screenshot/microtheft-view.png) |
+| ![](screenshot/microtheft-howto.png) | ![](screenshot/microtheft-goals.png) |
+
 
 ## Credits and license
 

@@ -115,7 +115,9 @@ HOT void wallColumn(int x, int y0, int y1, uint32_t z, int32_t s, int side, uint
   const int fade = fadeOf(z);
   const uint32_t h = hash(cy * MAP + cx + 999);
   const bool tower = floors > 5;
-  vline(x, y0, y1, WALL + ((h >> 8 & 3) + (tower ? 4 : 0)) * 2 * FADES + side * FADES + fade);
+  const bool warehouse = blockKind(cx >> 2, cy >> 2) == WAREHOUSE;
+  const int wallKind = warehouse ? ((h >> 8 & 1) ? 1 : 2) : ((h >> 8 & 3) + (tower ? 4 : 0));
+  vline(x, y0, y1, WALL + wallKind * 2 * FADES + side * FADES + fade);
   const int32_t fp = FLOOR10 * s;          // one floor in rows, 16.16
   const int32_t roof = (HORIZON << 16) - (floors * FLOOR10 + ROOF10 - CAM10) * s;
   if (fp > (5 << 15)) {
@@ -135,14 +137,21 @@ HOT void wallColumn(int x, int y0, int y1, uint32_t z, int32_t s, int side, uint
         if (e <= a) e = a + 1;
         vline(x, a, e, lights >> k & 1 ? LIT + (r >> (k * 2) & 3) % 3 * FADES + fade : dark);
       }
-      if (!tower && foot) vlineIn(x, y0, y1, HORIZON + ((CAM10 - 106) * s >> 16), HORIZON + ((CAM10 - 12) * s >> 16), SHOP + fade);
+      if (!tower && !warehouse && foot) vlineIn(x, y0, y1, HORIZON + ((CAM10 - 106) * s >> 16), HORIZON + ((CAM10 - 12) * s >> 16), SHOP + fade);
     }
   }
   if (!tower || (h & 3) == 0) {            // line along the roof
     const int a = roof >> 16;
-    vlineIn(x, y0, y1, a, a + 1 + (19 * s >> 16), TRIM + (h >> 10) % 3 * FADES + fade);
+    const int trimKind = warehouse ? 2 : (h >> 10) % 3;
+    vlineIn(x, y0, y1, a, a + 1 + (19 * s >> 16), TRIM + trimKind * FADES + fade);
   }
-  if (!tower && foot && fp > (8 << 16)) {  // awning over the shops
+  if (warehouse && foot) {                 // big loading bay on the harbor sheds
+    const int a = HORIZON + ((CAM10 - 125) * s >> 16);
+    const int e = HORIZON + ((CAM10 - 12) * s >> 16);
+    vlineIn(x, y0, y1, a, e, DARK + fade);
+    vlineIn(x, y0, y1, a, a + max(1, (e - a) / 4), TRIM + 2 * FADES + fade);
+  }
+  if (!tower && !warehouse && foot && fp > (8 << 16)) {  // awning over the shops
     const int a = HORIZON + ((CAM10 - 147) * s >> 16);
     vlineIn(x, y0, y1, a, a + 1 + (16 * s >> 16), AWN + fade);
   }

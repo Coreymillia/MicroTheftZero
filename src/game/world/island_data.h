@@ -18,9 +18,9 @@ const char *const BLOCKS[16] = {
   "..HHPPH.........",
   "..HHPPH.........",
   "..HHHHHH.....H..",
-  "...HHHHPH..THH..",
-  "......HHHHTTTH..",
-  "...........H....",
+  "...HHHHPWPPWWW..",
+  "......HHWWWWWW..",
+  "...........W....",
   "................"};
 // A bit per intersection: there is a street from here to the next one.
 const uint16_t STREETS_EAST[16] = {0x0, 0x0, 0xc78, 0x3ffc, 0x3ffc, 0x3ffc, 0x3ffc, 0x30fc, 0x7c, 0x7c, 0x7c, 0x20fc, 0x39fc, 0x3ff8, 0x3fc0, 0x800};

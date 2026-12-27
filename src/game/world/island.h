@@ -9,7 +9,7 @@ namespace world {
 // What each cell is. Up to 15: an intersection, with a bit for every street that
 // is missing (1 = east, 2 = south, 4 = west, 8 = north).
 enum Cell : uint8_t { NODE = 0, STREET_NS = 16, STREET_EW, PLOT, GRASS, SANDY, COAST, DEEP };
-enum BlockKind : uint8_t { NOTHING, HOUSES, TOWERS, PARK };
+enum BlockKind : uint8_t { NOTHING, HOUSES, TOWERS, PARK, WAREHOUSE };
 
 uint8_t cells[MAP * MAP];
 uint8_t floorsAt[MAP * MAP];             // 0 = open, else floors of the house here
@@ -22,7 +22,7 @@ inline int houseAt(int cx, int cy) { return onMap(cx, cy) ? floorsAt[cy * MAP + 
 inline BlockKind blockKind(int bx, int by) {
   if ((unsigned)(bx | by) > 15u) return NOTHING;
   const char k = BLOCKS[by][bx];
-  return k == 'H' ? HOUSES : k == 'T' ? TOWERS : k == 'P' ? PARK : NOTHING;
+  return k == 'H' ? HOUSES : k == 'T' ? TOWERS : k == 'P' ? PARK : k == 'W' ? WAREHOUSE : NOTHING;
 }
 inline bool cityAt(int bx, int by) { return (unsigned)(bx | by) < 16u && cityRow[by] >> bx & 1; }
 inline bool isStreet(int c) { return (c & (PERIOD - 1)) == 0; }
@@ -64,7 +64,7 @@ void buildMap() {
     } else if (k) {
       const uint32_t h = hash(y * MAP + x);
       c = PLOT;
-      floors = k == PARK ? 0 : k == HOUSES ? 2 + h % 3 : 6 + h % 10;
+      floors = k == PARK ? 0 : k == WAREHOUSE ? 1 + h % 2 : k == HOUSES ? 2 + h % 3 : 6 + h % 10;
     }
     cells[y * MAP + x] = c;
     floorsAt[y * MAP + x] = floors;
@@ -105,6 +105,15 @@ inline bool wet(float x, float y) {
   return k == DEEP || (k == COAST && shoreAt(x, y) < DRY);
 }
 inline bool closed(float x, float y) { return solid(x, y) || wet(x, y); }
+// Named districts for the entry toast. 0 = none, 1 = Harbor District.
+inline int districtAt(float x, float y) {
+  const int bx = (int)floorf(x) >> 2, by = (int)floorf(y) >> 2;
+  if (by >= 12 && by <= 13 && bx >= 8 && bx <= 13) return 1;
+  if (by == 14 && bx == 11) return 1;
+  return 0;
+}
+inline const char *districtName(int id) { return id == 1 ? "HARBOR DISTRICT" : nullptr; }
+
 inline bool onRoad(float x, float y) {
   const int cx = (int)floorf(x), cy = (int)floorf(y), kind = cellAt(cx, cy);
   const bool sx = kind <= STREET_NS, sy = kind < STREET_NS || kind == STREET_EW;
