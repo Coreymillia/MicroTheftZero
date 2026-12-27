@@ -13,6 +13,8 @@ enum class Sfx : unsigned char {
     TALK,
     PAINT,
     SELECT,
+    STAR_UP,
+    STAR_DOWN,
     COUNT
 };
 

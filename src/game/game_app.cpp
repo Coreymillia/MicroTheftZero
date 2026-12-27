@@ -639,6 +639,9 @@ void game_setup() {
 #endif
     mtz_audio::set_volume(prefs.getUChar("vol", 70));
     mtz_audio::set_muted(prefs.getBool("mute", false));
+#if HAS_WORLD
+    world::sirenSoundOn = prefs.getBool("siren", true);
+#endif
     radioStation = min<int>(prefs.getUChar("station", 0), 2);
     mtz_audio::init();
     intro::init();
@@ -687,6 +690,7 @@ void game_loop() {
     bool muteKey = mtz_input::take_mute();
     bool stationKey = mtz_input::take_station();
     bool sirenKey = mtz_input::take_siren();
+    bool sirenAudioKey = mtz_input::take_siren_audio();
     bool press = board::takePress();
     bool back = mtz_input::take_back();
     uint32_t ms = millis();
@@ -720,6 +724,14 @@ void game_loop() {
             showToast(world::copSiren ? "SIREN ON" : "SIREN OFF");
             mtz_audio::play(mtz_audio::Sfx::SELECT);
         }
+#endif
+    }
+    if (sirenAudioKey) {
+#if HAS_WORLD
+        world::sirenSoundOn = !world::sirenSoundOn;
+        prefs.putBool("siren", world::sirenSoundOn);
+        showToast(world::sirenSoundOn ? "SIREN AUDIO ON" : "SIREN AUDIO OFF");
+        mtz_audio::play(mtz_audio::Sfx::SELECT);
 #endif
     }
     if (muteKey) {
@@ -1032,8 +1044,9 @@ void game_loop() {
     }
     mtz_audio::set_radio_active(radioNow && stationOn && !mtz_stream::playing());
 #if HAS_WORLD
-    mtz_audio::set_siren_active(mode == Mode::City &&
-                                (world::stars > 0 || (!world::onFoot && world::copSiren)));
+    // Wanted stars chirp on gain/loss; only a stolen police car loops its siren.
+    mtz_audio::set_siren_active(mode == Mode::City && world::sirenSoundOn &&
+                                !world::onFoot && world::copSiren);
 #else
     mtz_audio::set_siren_active(false);
 #endif

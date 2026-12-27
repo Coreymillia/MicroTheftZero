@@ -84,7 +84,19 @@ display/input/persistence layer.
   only), and `T` cycles stations while driving; the selected station is
   remembered. Volume and mute are adjusted in game with `Fn+A` (mute), `Fn+S`
   (down), and `Fn+D` (up) and are remembered between runs; the desktop
-  emulator uses `0`, `-`, `=`, and `T` for the same controls.
+  emulator uses `0`, `-`, `=`, and `T` for the same controls. Wanted stars no
+  longer loop a siren: gaining a star plays a short siren chirp and losing one
+  plays a soft settle tone. Only a stolen police car with its siren on (`G`)
+  loops the siren, and `P` toggles all police siren audio on/off (remembered).
+- **Wanted stars and police:** on-foot crimes add a star at most every 3
+  seconds, and one wanted star cools down every 12 seconds while hidden from
+  police. Police spawn more slowly (every 4 seconds), top out at 4 cars at 5
+  stars, drive at tuned speeds, and now lose sight of you: they drive to the
+  last place they saw you and search nearby blocks instead of always knowing
+  your position. Being busted takes 5 police ram hits (2.5 seconds apart) or
+  holding still next to a car for 2 seconds. Ramming a police car from behind
+  no longer counts as a police hit, and cop cars can catch fire like other
+  cars. The Safe House still clears all wanted stars if you can reach it.
 - **Career goals:** a **GOALS** entry in the main menu shows two pages of
   persistent milestones with checkboxes and progress. Page 1 covers 10/50/100
   coins earned, taking a car from each driver type, visiting all five venues,
@@ -112,6 +124,7 @@ display/input/persistence layer.
 | Shove (Street Mode) | Ctrl |
 | Boost (in the city) | Shift |
 | Siren toggle (stolen police car) | G |
+| Siren audio toggle (wanted chirps + cop loop) | P |
 | Map (free city) | M |
 | Toggle radio | R |
 | Cycle radio station (in car) | T |

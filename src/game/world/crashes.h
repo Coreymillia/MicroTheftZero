@@ -72,8 +72,12 @@ void bumps() {
     if (!b.mode) continue;
     if (car && nearTo(b, mex, mey, REACH)) {
       const float rel = hypotf(p.vx - (b.vx + b.c * b.v), p.vy - (b.vy + b.s * b.v));
+      const float cvx = b.vx + b.c * b.v, cvy = b.vy + b.s * b.v;
+      const float pdx = p.x - b.x, pdy = p.y - b.y;
+      const float pdist = max(0.01f, hypotf(pdx, pdy));
+      const bool copRams = (cvx * pdx + cvy * pdy) / pdist > 0.05f;
       const bool hit = collide(p, b, 0.4f, true);
-      if (hit && b.mode == CHASES && rel >= WORLD_COP_HIT_SPEED) policeHit();
+      if (hit && copRams && b.mode == CHASES && rel >= WORLD_COP_HIT_SPEED) policeHit();
       if (hit) {
         damageHero(rel);
         if (rel >= WORLD_CAR_FIRE_MIN_SPEED) {

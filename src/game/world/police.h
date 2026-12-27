@@ -13,11 +13,14 @@ int stars = 0;
 float starLeft = 0, starNew = 0;   // seconds until the next one goes; how long the new ones still blink
 int starFrom = 0;                  // the first of the new ones
 float footStarCool = 0;            // slows down star gain from on-foot fights
+bool sirenSoundOn = true;          // P toggles police siren audio
 bool seen = false;                 // a police car sees the player
 
 void addStars(int n) {
   starFrom = starNew > 0 ? min(starFrom, stars) : stars;
+  const int before = stars;
   stars = min(MAX_STARS, stars + n);
+  if (stars > before && sirenSoundOn) mtz_audio::play(mtz_audio::Sfx::STAR_UP);
   if (stars >= MAX_STARS) goals::onWantedMax();
   starLeft = WORLD_STAR_SECONDS;
   starNew = 1.2f;
@@ -33,6 +36,7 @@ void coolDown(float dt) {
   if (stars && !seen && (starLeft -= dt) <= 0) {
     stars--;
     starLeft = WORLD_STAR_SECONDS;
+    if (sirenSoundOn) mtz_audio::play(mtz_audio::Sfx::STAR_DOWN);
   }
 }
 
@@ -41,10 +45,10 @@ void coolDown(float dt) {
 // streets and turn to where the player is; when they see the player they drive
 // straight there. Standing next to a police car for a moment means caught, and so
 // does being hit too often.
-const uint8_t COPS_AT[] = {0, 1, 2, 3, 4, 5};   // by the number of stars
-const float COP_SPEED[] = {0.4f, 0.47f, 0.50f, 0.54f, 0.57f, 0.61f};
+const uint8_t COPS_AT[] = {0, 1, 1, 2, 3, 4};   // by the number of stars
+const float COP_SPEED[] = {0.40f, 0.44f, 0.47f, 0.50f, 0.53f, 0.56f};
 static_assert(sizeof COPS_AT == MAX_STARS + 1 && sizeof COP_SPEED / sizeof *COP_SPEED == MAX_STARS + 1, "one entry for each number of stars");
-const float HIT_EVERY = 2;                 // seconds until the next hit counts
+const float HIT_EVERY = WORLD_COP_HIT_EVERY;   // seconds until the next hit counts
 float copIn = 0, held = 0, caughtFor = 0;  // until the next car; next to one for so long; how long the message still stays
 int lost = 0;                              // coins that are lost this time
 int copHits = 0;                           // hits so far
@@ -65,12 +69,12 @@ bool inView(float x, float y) {
   return f > 0 && f < 5.5f && fabsf(l) < f * 1.1f + 0.2f && freeLine(me.camX, me.camY, x, y);
 }
 
-void towardPlayer(Body &b) {   // the turn that leads closest to the player
+void towardPlayer(Body &b, float tx, float ty) {   // the turn that leads closest to a target place
   float best = 1e9f;
   for (char w : {'S', 'R', 'L'}) {
     if (!street(b.ax, b.ay, turned(b.dir, w))) continue;
     const P2 n = unit(turned(b.dir, w));
-    const float d = fabsf(b.ax + 0.5f + n.x * 2 - me.x) + fabsf(b.ay + 0.5f + n.y * 2 - me.y) + (w == 'S' ? 0 : 0.1f);
+    const float d = fabsf(b.ax + 0.5f + n.x * 2 - tx) + fabsf(b.ay + 0.5f + n.y * 2 - ty) + (w == 'S' ? 0 : 0.1f);
     if (d < best) {
       best = d;
       b.what = w;
@@ -79,18 +83,39 @@ void towardPlayer(Body &b) {   // the turn that leads closest to the player
 }
 
 void chase(Body &b, float dt) {
-  const float dx = me.x - b.x, dy = me.y - b.y, d = sqrtf(dx * dx + dy * dy);
-  const bool sees = d < 4 && freeLine(b.x, b.y, me.x, me.y, true);
+  const float pdx = me.x - b.x, pdy = me.y - b.y, pd = sqrtf(pdx * pdx + pdy * pdy);
+  const bool sees = pd < 4 && freeLine(b.x, b.y, me.x, me.y, true);
+  float tx = b.tx, ty = b.ty;
+  if (sees) {
+    b.tx = me.x;
+    b.ty = me.y;
+    b.lost = 0;
+    seen = seen || pd < 3;
+    const float lead = min(pd, 0.8f) * 0.5f / WORLD_SPEED * me.v;   // to where the player will be
+    tx = me.x + cosf(me.h) * lead;
+    ty = me.y + sinf(me.h) * lead;
+  } else {
+    b.lost += dt;
+    // At the last seen place with nobody in sight: look around the nearby blocks.
+    if (hypotf(b.tx - b.x, b.ty - b.y) < 0.75f && b.lost > WORLD_COP_SEARCH_TIME) {
+      const int ax = (int)floorf(b.tx / PERIOD + 0.375f) * PERIOD;
+      const int ay = (int)floorf(b.ty / PERIOD + 0.375f) * PERIOD;
+      const int ox = ((int)((rnd() >> 8) % 5) - 2) * PERIOD;
+      const int oy = ((int)((rnd() >> 8) % 5) - 2) * PERIOD;
+      b.tx = constrain((float)ax + 0.5f + ox, 8.5f, 55.5f);
+      b.ty = constrain((float)ay + 0.5f + oy, 8.5f, 55.5f);
+      b.lost = 0;
+      tx = b.tx;
+      ty = b.ty;
+    }
+  }
+  const float dx = tx - b.x, dy = ty - b.y, d = sqrtf(dx * dx + dy * dy);
   float wx, wy, want = COP_SPEED[stars];
   if (sees) {
-    seen = seen || d < 3;
-    const float lead = min(d, 0.8f) * 0.5f / WORLD_SPEED * me.v;   // to where the player will be
-    wx = dx + cosf(me.h) * lead;
-    wy = dy + sinf(me.h) * lead;
-    const float far = max(0.01f, sqrtf(wx * wx + wy * wy)), k = min(1.0f, 0.4f / far);
-    wx *= k;
-    wy *= k;
-    if (d < 0.5f) want = min(want, max(0.25f, fabsf(me.v) + 0.15f));   // next to the player: push, not crash
+    const float far = max(0.01f, d), k = min(1.0f, 0.4f / far);
+    wx = dx * k;
+    wy = dy * k;
+    if (pd < 0.5f) want = min(want, max(0.25f, fabsf(me.v) + 0.15f));   // next to the player: push, not crash
     b.go = true;                       // the place on the street has to be found again
   } else {
     if (b.go) {
@@ -98,10 +123,10 @@ void chase(Body &b, float dt) {
       b.go = false;
     }
     Way w = wayOn(b, 0.25f);
-    if (w.a < -0.6f) towardPlayer(b);
+    if (w.a < -0.6f) towardPlayer(b, tx, ty);
     if (w.done) {
       passed(b);
-      towardPlayer(b);
+      towardPlayer(b, tx, ty);
       w = wayOn(b, 0.25f);
     }
     if (w.turning) want = min(want, 0.38f);
@@ -114,7 +139,7 @@ void chase(Body &b, float dt) {
   // Around cars that are in the way.
   for (auto &o : bodies) if (o.mode && &o != &b && nearTo(o, b.ix, b.iy, 600)) {
     const float ox = o.x - b.x, oy = o.y - b.y, f = ox * b.c + oy * b.s, l = -ox * b.s + oy * b.c;
-    if (f < 0.05f || f > 0.5f || fabsf(l) > 0.14f || (sees && f > d)) continue;
+    if (f < 0.05f || f > 0.5f || fabsf(l) > 0.14f || (sees && f > pd)) continue;
     const float side = (l > 0 ? -1 : 1) * (0.17f - fabsf(l));
     wx -= b.s * side;
     wy += b.c * side;
@@ -152,6 +177,9 @@ void sendCop() {   // one more car, somewhere the player does not look
     b.paint = COPCAR;
     b.px = b.x;
     b.py = b.y;
+    b.tx = me.x;
+    b.ty = me.y;
+    b.lost = 0;
     copIn = WORLD_COP_EVERY;
     return;
   }
@@ -173,6 +201,9 @@ void movePolice(float dt) {
       if (!stars || b.mode != DRIVES) continue;
       b.mode = CHASES;
       b.go = true;
+      b.tx = me.x;
+      b.ty = me.y;
+      b.lost = 0;
     }
     if (!stars) {                      // nobody wanted any more: siren off
       const float v = b.v;

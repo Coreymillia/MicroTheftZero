@@ -21,6 +21,7 @@ struct Body {
   bool go, brake;            // go: may cross the intersection
   int ix, iy;                // the place in 1/1024 cell, for quick checks
   float px, py, since;       // police: where it was a moment ago, to notice that it is stuck
+  float tx, ty, lost;        // police: last known player place, seconds since seeing them
   bool fromRoadside;         // a parked car that was woken up
   bool fromPlayer;           // the car the player got out of last, kept while walking
   bool hero;                 // the player's owned starter car

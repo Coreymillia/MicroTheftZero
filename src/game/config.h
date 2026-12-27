@@ -73,11 +73,13 @@
 #define WORLD_BOOST_COOLDOWN 8.0f    // seconds from a boost until the next one
 #define WORLD_TRAFFIC    24       // cars that drive around you
 #define WORLD_PEOPLE     16       // people around you, fewer than there are characters
-#define WORLD_STAR_SECONDS   15.0f   // until one wanted star goes away
-#define WORLD_COP_EVERY      2.5f    // seconds between two new police cars
-#define WORLD_HOLD_SECONDS   1.4f    // standing next to a police car for this long = caught
-#define WORLD_HITS           3       // the police hit you this often = caught
-#define WORLD_COP_HIT_SPEED  0.18f   // a police bump only counts as a hit at least this fast, cells per second
+#define WORLD_STAR_SECONDS   12.0f   // until one wanted star goes away while hidden from police
+#define WORLD_COP_EVERY      4.0f    // seconds between two new police cars
+#define WORLD_HOLD_SECONDS   2.0f    // standing next to a police car for this long = caught
+#define WORLD_HITS           5       // the police ram you this often = caught
+#define WORLD_COP_HIT_SPEED  0.26f   // a police ram only counts as a hit at least this fast, cells per second
+#define WORLD_COP_HIT_EVERY  2.5f    // seconds between counted police ram hits
+#define WORLD_COP_SEARCH_TIME 1.2f   // seconds a cop searches the last seen spot before moving on
 #define WORLD_CAUGHT_SECONDS 3.0f    // the message stays this long
 #define WORLD_DAY_SECONDS    288.0f  // a whole day at normal speed
 #define WORLD_FIGHT_HITS     3       // shoves needed to knock out a fighting pedestrian

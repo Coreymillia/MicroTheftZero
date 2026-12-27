@@ -111,6 +111,14 @@ void buildSfx(Buf &out, Sfx id) {
         case Sfx::SELECT:
             addTone(out, 0.0f, 0.04f, 720.0f, 720.0f, 0.16f, 0);
             break;
+        case Sfx::STAR_UP:
+            addTone(out, 0.0f, 0.085f, 740.0f, 988.0f, 0.19f, 2);
+            addTone(out, 0.085f, 0.11f, 988.0f, 740.0f, 0.19f, 2);
+            break;
+        case Sfx::STAR_DOWN:
+            addTone(out, 0.0f, 0.09f, 660.0f, 660.0f, 0.15f, 2);
+            addTone(out, 0.09f, 0.15f, 440.0f, 392.0f, 0.15f, 2);
+            break;
         default:
             break;
     }
