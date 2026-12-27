@@ -43,6 +43,8 @@ bool cityNeedsRender = true;
 bool mapFromCity = false;
 char volumeToast[48];
 float volumeToastT = 0;
+bool saveAvailable = false;
+float autoSaveT = 0;
 
 struct RadioStation {
     const char *label;
@@ -239,6 +241,20 @@ void startCity(bool walk = false) {
     world::manualDrive = walk;
     if (walk) world::startOnFoot();
     cityNeedsRender = true;
+    uint8_t dummy = 0;
+    prefs.putBytes("save", &dummy, 0);
+    saveAvailable = false;
+    autoSaveT = 0;
+}
+
+void saveGame() {
+    if (world::outFor > 0 || world::grabTarget >= 0 || world::caughtFor > 0) return;
+    uint8_t buf[world::SAVE_BYTES];
+    const uint8_t r = ride == STREET_MODE ? 1 : 0;
+    if (world::writePlayerSave(buf, sizeof buf, r)) {
+        prefs.putBytes("save", buf, world::SAVE_BYTES);
+        saveAvailable = true;
+    }
 }
 
 void leaveCity() {
@@ -397,6 +413,25 @@ void startRide() {
     setMode((ride == FREE_CITY || ride == STREET_MODE) ? Mode::City : Mode::Play);
 }
 
+bool continueGame() {
+#if HAS_WORLD
+    uint8_t buf[world::SAVE_BYTES];
+    const int len = (int)prefs.getBytes("save", buf, sizeof buf);
+    uint8_t savedRide = 0;
+    if (!world::validSave(buf, len, &savedRide)) return false;
+    world::reset();
+    if (!world::applyPlayerSave(buf, len)) return false;
+    world::byItself = false;
+    pickRide(savedRide == 1 ? STREET_MODE : FREE_CITY);
+    cityNeedsRender = true;
+    autoSaveT = 0;
+    setMode(Mode::City);
+    return true;
+#else
+    return false;
+#endif
+}
+
 // ---------- Pause menus ---------------------------------------------------------
 const Sprite *const ROAD_PAUSE[] = {&SPR_PAUSE_RESUME, &SPR_PAUSE_RESTART, &SPR_PAUSE_EXIT};
 enum { ROAD_RESUME, ROAD_RESTART, ROAD_EXIT, ROAD_CHOICES };
@@ -482,6 +517,12 @@ void game_setup() {
     prefs.begin("mtesp32", false);
     city::place = min<int>(prefs.getUChar("place", PLACE_DEFAULT), city::PLACES - 1);
     loadSettings();
+#if HAS_WORLD
+    {
+        uint8_t saveBuf[world::SAVE_BYTES];
+        saveAvailable = world::validSave(saveBuf, (int)prefs.getBytes("save", saveBuf, sizeof saveBuf));
+    }
+#endif
     mtz_audio::set_volume(prefs.getUChar("vol", 70));
     mtz_audio::set_muted(prefs.getBool("mute", false));
     radioStation = min<int>(prefs.getUChar("station", 0), 2);
@@ -644,16 +685,19 @@ void game_loop() {
                 setMode(Mode::Menu);
             }
             break;
-        case Mode::Menu:
+        case Mode::Menu: {
             drawStart(dt);
-            menu::render(board::batteryPercent(), true);
-            switch (menu::update(clicks, press)) {
+            const bool canContinue = HAS_WORLD && saveAvailable;
+            menu::render(board::batteryPercent(), true, canContinue);
+            switch (menu::update(clicks, press, canContinue)) {
+                case menu::RESUME: continueGame(); break;
                 case menu::START: setMode(Mode::View); break;
                 case menu::SHOW_HOW_TO: setMode(Mode::HowTo); break;
                 case menu::SHOW_SETTINGS: openSettings(Mode::Menu); break;
                 default: break;
             }
             break;
+        }
         case Mode::HowTo:
             fullFrame();
             if (HAS_WORLD && clicks) howPage = wrapIndex(howPage + clicks, 3);
@@ -751,6 +795,7 @@ void game_loop() {
                 break;
             }
             if (press) {
+                saveGame();
                 menu::choice = CITY_RESUME;
                 setMode(Mode::CityPaused);
                 clicks = 0;
@@ -775,6 +820,11 @@ void game_loop() {
             drawSpeech();
             drawOut();
             drawBoostMeter();
+            autoSaveT += dt;
+            if (autoSaveT >= 15.0f) {
+                autoSaveT = 0;
+                saveGame();
+            }
             break;
         }
         case Mode::CityPaused:
@@ -787,6 +837,7 @@ void game_loop() {
                 case CITY_MAP: openCityMap(); mapFromCity = false; setMode(Mode::CityMap); break;
                 case CITY_SETTINGS: openSettings(Mode::CityPaused); break;
                 case CITY_EXIT:
+                    saveGame();
                     leaveCity();
                     menu::reset();
                     setMode(Mode::Menu);

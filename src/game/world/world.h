@@ -7,6 +7,7 @@
 #include "beach.h"
 #include "hud.h"
 #include "foot.h"
+#include "save.h"
 
 namespace world {
 

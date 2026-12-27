@@ -57,6 +57,12 @@ display/input/persistence layer.
   remembered. Volume and mute are adjusted in game with `Fn+A` (mute), `Fn+S`
   (down), and `Fn+D` (up) and are remembered between runs; the desktop
   emulator uses `0`, `-`, `=`, and `T` for the same controls.
+- **Continue / New Game:** city and Street Mode runs auto-save the player
+  state (position, on-foot/vehicle state, paint, health, coins, wanted stars,
+  impound state, and last parked car) when paused, when exiting to the menu,
+  and periodically. The main menu shows **CONTINUE** when a save exists;
+  **PLAY** starts a new game choice. Traffic and pedestrians regenerate on
+  load.
 - **Persistent settings:** file-backed `Preferences` replacement under
   `$XDG_CONFIG_HOME/microtheft/` (or `~/.config/microtheft/`).
 
