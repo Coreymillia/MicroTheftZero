@@ -37,7 +37,7 @@ const Ride FIRST_RIDE = HAS_WORLD ? FREE_CITY : ROAD_3D;
 constexpr int kRideCount = HAS_WORLD ? (int)RIDES : (int)RIDES - 1;
 int ride = FIRST_RIDE;
 Mode settingsFrom = Mode::Menu;
-bool howCity = false;
+int howPage = 1;   // 0 = Street Mode, 1 = Free City, 2 = Driving
 bool quitRequested = false;
 bool cityNeedsRender = true;
 bool mapFromCity = false;
@@ -387,7 +387,7 @@ void setMode(Mode m) {
     game::endChoice = 0;
     if (m == Mode::Intro) intro::reset();
     if (m == Mode::View || (m == Mode::Settings && settingsFrom == Mode::Menu)) wakeCity();
-    if (m == Mode::HowTo) howCity = HAS_WORLD;
+    if (m == Mode::HowTo) howPage = 1;
     if (m == Mode::Loading) loading::next();
     if (m == Mode::Play || m == Mode::View || m == Mode::Settings) game::reset();
 }
@@ -646,8 +646,8 @@ void game_loop() {
             break;
         case Mode::HowTo:
             fullFrame();
-            if (HAS_WORLD && clicks % 2) howCity = !howCity;
-            menu::renderHowTo(howCity);
+            if (HAS_WORLD && clicks) howPage = wrapIndex(howPage + clicks, 3);
+            menu::renderHowTo(howPage);
             if (press) setMode(Mode::Menu);
             break;
         case Mode::Settings: {

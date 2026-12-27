@@ -80,19 +80,45 @@ const HowLine HOW_WIDE[] = {
 const HowLine *const HOW_LINES[4] = {HOW_BIG, HOW_PORTRAIT, HOW_LANDSCAPE, HOW_WIDE};
 const int16_t HOW_TITLE_Y[4] = {50, 22, 13, 13};   // the line under the title follows 18 rows below
 
-// The free city has a page of its own; turning shows the other one.
-// CardputerZero's 320x170 screen is low, so the city page uses two columns.
+// The free city and Street Mode have pages of their own; turning shows the next.
+// CardputerZero's 320x170 screen is low, so the pages use two columns.
 const HowLine HOW_WORLD[] = {
   {&SPR_HOW_DRIVE, -80, 45}, {&SPR_HOW2, -80, 64}, {&SPR_HOW_COINS, -80, 83}, {&SPR_HOW_DROP, -80, 102},
   {&SPR_HOW_PERSON, 80, 45}, {&SPR_HOW_COPS, 80, 64}, {&SPR_HOW_HITS, 80, 83},
   {&SPR_HOW_PAGES, 0, 128}, {nullptr, 0, 0}};
+const HowLine HOW_STREET_BIG[] = {
+  {&SPR_HOW_S_WALK, 0, 82}, {&SPR_HOW_S_USE, 0, 98}, {&SPR_HOW_S_EXTRA, 0, 114}, {&SPR_HOW_S_KEYS, 0, 130},
+  {&SPR_HOW_S_DRIVERS, 0, 146}, {&SPR_HOW_S_STOP, 0, 162}, {&SPR_HOW_S_ANGRY, 0, 178}, {&SPR_HOW_S_HEAL, 0, 194},
+  {&SPR_HOW_PAGES, 0, 218}, {nullptr, 0, 0}};
+const HowLine HOW_STREET_PORTRAIT[] = {
+  {&SPR_HOW_S_WALK, 0, 60}, {&SPR_HOW_S_USE, 0, 76}, {&SPR_HOW_S_EXTRA, 0, 92}, {&SPR_HOW_S_KEYS, 0, 108},
+  {&SPR_HOW_S_DRIVERS, 0, 124}, {&SPR_HOW_S_STOP, 0, 140}, {&SPR_HOW_S_ANGRY, 0, 156}, {&SPR_HOW_S_HEAL, 0, 172},
+  {&SPR_HOW_PAGES, 0, 200}, {nullptr, 0, 0}};
+const HowLine HOW_STREET_LANDSCAPE[] = {
+  {&SPR_HOW_S_WALK, -60, 46}, {&SPR_HOW_S_USE, -60, 62}, {&SPR_HOW_S_EXTRA, -60, 78}, {&SPR_HOW_S_KEYS, -60, 94},
+  {&SPR_HOW_S_DRIVERS, 60, 46}, {&SPR_HOW_S_STOP, 60, 62}, {&SPR_HOW_S_ANGRY, 60, 78}, {&SPR_HOW_S_HEAL, 60, 94},
+  {&SPR_HOW_PAGES, 0, 116}, {nullptr, 0, 0}};
+const HowLine HOW_STREET_WIDE[] = {
+  {&SPR_HOW_S_WALK, -80, 45}, {&SPR_HOW_S_USE, -80, 64}, {&SPR_HOW_S_EXTRA, -80, 83}, {&SPR_HOW_S_KEYS, -80, 102},
+  {&SPR_HOW_S_DRIVERS, 80, 45}, {&SPR_HOW_S_STOP, 80, 64}, {&SPR_HOW_S_ANGRY, 80, 83}, {&SPR_HOW_S_HEAL, 80, 102},
+  {&SPR_HOW_PAGES, 0, 128}, {nullptr, 0, 0}};
+const HowLine *const HOW_STREET[4] = {HOW_STREET_BIG, HOW_STREET_PORTRAIT, HOW_STREET_LANDSCAPE, HOW_STREET_WIDE};
 
-void renderHowTo(bool world) {
+// page: 0 = Street Mode, 1 = Free City, 2 = Driving
+void renderHowTo(int page) {
   gfx->fillScreen(C(0x14002e));
   const int titleY = HOW_TITLE_Y[screen::shape()];
-  drawSprite(HAS_WORLD ? (world ? SPR_HOW_CITY : SPR_HOW_ROAD) : SPR_MENU_HOWTO, titleY);
+  const Sprite *title = !HAS_WORLD ? &SPR_MENU_HOWTO
+                       : page == 1 ? &SPR_HOW_CITY
+                       : page == 2 ? &SPR_HOW_ROAD
+                                   : &SPR_HOW_STREET;
+  const HowLine *lines = !HAS_WORLD ? HOW_LINES[screen::shape()]
+                         : page == 1 ? HOW_WORLD
+                         : page == 2 ? HOW_LINES[screen::shape()]
+                                     : HOW_STREET[screen::shape()];
+  drawSprite(*title, titleY);
   gfx->drawFastHLine(screen::cx - 50, titleY + 18, 100, C(0xff3ea5));
-  for (const HowLine *l = world ? HOW_WORLD : HOW_LINES[screen::shape()]; l->text; l++) drawSprite(*l->text, l->y, l->x);
+  for (const HowLine *l = lines; l && l->text; l++) drawSprite(*l->text, l->y, l->x);
 }
 
 // ---------- Settings ----------------------------------------------------------
