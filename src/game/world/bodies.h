@@ -24,7 +24,9 @@ struct Body {
   bool fromRoadside;         // a parked car that was woken up
   bool fromPlayer;           // the car the player got out of last, kept while walking
   bool hero;                 // the player's owned starter car
-  bool burning;              // hero wreck is burning before it regenerates
+  bool burning;              // car is burning (hero regenerates, others disappear)
+  float burnT;               // time left burning before a regular car is removed
+  float fireCool;            // cooldown between fire-roll attempts on this car
   uint8_t driver;            // Driver: polite, nervous or aggressive
   bool alert;                // has noticed the player on foot
   float notice, flee;        // time noticing the player; time still running away

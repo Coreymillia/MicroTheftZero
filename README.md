@@ -26,13 +26,18 @@ display/input/persistence layer.
   that stays yours across save/Continue, can be painted or upgraded at the
   garage (armor, engine, turbo), and is stored by identity in the impound lot
   when caught driving. Hard crashes damage the hero car (shown by a CAR bar
-  under the coins); at zero durability it bursts into flames, throws you out,
-  and regenerates at the safe house with all paid-for upgrades intact. The
-  safe house also repairs crash damage. Pedestrians react to carjackings and
-  shoves, and you can talk to them or shove them with consequences; some brave
-  characters get up angry and fight back with character-specific lines instead
-  of only fleeing. Free City keeps its usual driving start, and `E` also gets
-  out there.
+  under the coins; roughly 30 full-speed hits to burn out); at zero durability
+  it bursts into flames, throws you out, and regenerates next to you with all
+  paid-for upgrades intact. The safe house also repairs crash damage. Other
+  cars that get hit hard may also catch fire and burn away. Pedestrians react
+  to carjackings and shoves, and you can talk to them or shove them with
+  consequences; some brave characters get up angry, show a tiny `!`, and fight
+  back with character-specific lines. Fighting pedestrians take 2-3 shoves to
+  knock out, and each hit they land costs 1 health (with a short grace period)
+  so fights remain a health battle. On-foot assaults only add a wanted star
+  once every 3 seconds, so a street fight no longer spikes to 5 stars
+  instantly. Free City keeps its usual driving start, and `E` also gets out
+  there.
 - **Venue doorways:** marked signs near the start open simple venue overlays on
   foot: an arcade with Tetris vs CPU, a garage with paint (5 coins per color
   change) and hero upgrades (ARMOR cuts crash damage, ENGINE adds speed, TURBO

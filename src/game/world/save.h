@@ -205,6 +205,10 @@ bool applyPlayerSave(const uint8_t *buf, int len) {
   heroHealth = constrain(s.heroHealth, 0.0f, HERO_HEALTH_MAX);
   heroCrashCool = 0;
   heroCatchFirePending = false;
+  hurtSafe = 0;
+  footStarCool = 0;
+  carFireCool = 0;
+  carFirePending = false;
   heroBurning = s.heroBurning != 0;
   heroBurnT = heroBurning ? max(0.1f, s.heroBurnT) : 0.0f;
   heroColor = s.heroColor <= 6 ? s.heroColor : HERO_PAINT;

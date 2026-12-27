@@ -17,6 +17,7 @@ struct Person {
   uint8_t who, dir;
   bool crossing, noticed, ejected;   // ejected: was pulled out of a car
   bool brave, fighting;              // brave people get up and fight back after a shove
+  uint8_t fightHp;                   // shoves left before a fighter is knocked out
   float off, speed, walked, t, scared, wait;   // off: how far from the middle of the street
   float anger, attack;
   Corner from, to;
@@ -155,6 +156,7 @@ bool appear(Person &p, float nearest) {   // a new person near the player
   while (used >> who & 1) who = who % (PEOPLE - 1) + 1;
   q.who = who;
   q.brave = isBrave(who);
+  q.fightHp = q.brave ? WORLD_FIGHT_HITS : 1;
   q.mood = WALKS;
   q.speed = isFast(who) ? 0.2f : 0.09f + (rnd() >> 8 & 31) / 1000.0f;
   mark(q);
@@ -225,9 +227,10 @@ void fall(Person &p, const Threat &t, float dt) {   // up in the air, sliding, l
         p.y = qy;
       }
     }
-    if (p.t <= (p.brave ? 1.8f : 3.2f)) return;
+    const bool fighter = p.brave && p.fightHp > 0;
+    if (p.t <= (fighter ? 1.8f : 3.2f)) return;
     p.noticed = false;
-    if (p.brave) {
+    if (fighter) {
       p.scared = 0;
       p.fighting = true;
       p.anger = 7.0f;
@@ -392,7 +395,10 @@ void movePeople(float dt) {
             me.y = foot.y;
           }
           foot.autoWalk = false;
-          hurtPlayer(1);
+          if (hurtSafe <= 0) {
+            hurtSafe = WORLD_FIGHT_HIT_SAFE;
+            hurtPlayer(1);
+          }
           say(fightLine(p));
         }
         mark(p);

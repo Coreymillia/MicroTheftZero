@@ -333,11 +333,32 @@ void shoveNearby() {
   if (!p) return;
   const float dx = p->x - foot.x, dy = p->y - foot.y;
   const float d = max(0.01f, hypotf(dx, dy));
-  knock(*p, dx / d * 0.65f, dy / d * 0.65f);
+  const float ux = dx / d, uy = dy / d;
+  if (p->brave && p->fighting && p->fightHp > 1) {
+    p->fightHp--;
+    p->anger = max(p->anger, 5.0f);
+    p->attack = max(p->attack, 0.55f);
+    const float nx = p->x + ux * 0.14f, ny = p->y + uy * 0.14f;
+    if (!closed(nx, ny)) { p->x = nx; p->y = ny; }
+    mark(*p);
+    mtz_audio::play(mtz_audio::Sfx::SHOVE);
+    say(fightLine(*p));
+    addFootStars(isPolice(p->who) ? 2 : 1);
+    for (auto &o : people) {
+      if (!o.mood || &o == p) continue;
+      if (hypotf(o.x - p->x, o.y - p->y) < 1.4f) o.scared = max(o.scared, 2.2f);
+    }
+    return;
+  }
+  if (p->brave) {
+    if (p->fightHp > 1) p->fightHp--;
+    else { p->fightHp = 0; p->fighting = false; p->anger = 0; }
+  }
+  knock(*p, ux * 0.65f, uy * 0.65f);
   mtz_audio::play(mtz_audio::Sfx::SHOVE);
-  if (p->brave) say(fightLine(*p));
+  if (p->brave && p->fightHp > 0) say(fightLine(*p));
   else say(pickLine(SHOVE_LINES, sizeof SHOVE_LINES / sizeof *SHOVE_LINES));
-  addStars(isPolice(p->who) ? 2 : 1);
+  addFootStars(isPolice(p->who) ? 2 : 1);
   for (auto &o : people) {
     if (!o.mood || &o == p) continue;
     if (hypotf(o.x - p->x, o.y - p->y) < 1.4f) o.scared = max(o.scared, 2.2f);
@@ -387,6 +408,7 @@ void ejectDriver(const Body &b) {
   p.scared = 1.5f;
   p.ejected = true;
   p.brave = true;
+  p.fightHp = WORLD_FIGHT_HITS;
   *slot = p;
   for (auto &o : people) {
     if (!o.mood || &o == slot) continue;
@@ -478,13 +500,24 @@ void heroCatchFire() {
     if (Body *b = exitCar()) {
       b->hero = true;
       b->burning = true;
+      b->burnT = HERO_BURN_SECONDS;
     }
   }
   if (health > 1) health -= 1;
-  say("CAR BURST INTO FLAMES!", 2.4f);
 }
 
-// Put the hero car back at the safe house after its wreck finishes burning.
+// A stolen or ordinary car can catch fire and simply burn away.
+void carCatchFire() {
+  if (onFoot || meHero) return;
+  if (Body *b = exitCar()) {
+    b->hero = false;
+    b->burning = true;
+    b->burnT = WORLD_CAR_BURN_SECONDS;
+  }
+  if (health > 1) health -= 1;
+}
+
+// Regenerate the hero car right next to the player after its wreck burns out.
 void respawnHero() {
   heroBurning = false;
   heroBurnT = 0;
@@ -492,16 +525,22 @@ void respawnHero() {
   heroCrashCool = 0;
   heroCatchFirePending = false;
   for (auto &b : bodies) if (b.mode && b.hero) b = {};
-  float x = 28.5f, y = 43.4f, h = -QUARTER_TURN;
-  for (int i = 0; i < venueCount; i++) {
-    const VenueSpot &v = venues[i];
-    if (v.kind != V_SAFE) continue;
-    if (v.side == 0) { x = v.cx - 0.5f; y = v.cy + 0.5f; h = -QUARTER_TURN; }
-    else if (v.side == 1) { x = v.cx + 1.5f; y = v.cy + 0.5f; h = -QUARTER_TURN; }
-    else if (v.side == 2) { x = v.cx + 0.5f; y = v.cy - 0.5f; h = 0; }
-    else { x = v.cx + 0.5f; y = v.cy + 1.5f; h = 0; }
-    break;
-  }
+  const float h = onFoot ? foot.h : me.h;
+  const float px = onFoot ? foot.x : me.x, py = onFoot ? foot.y : me.y;
+  const float c = cosf(h), s = sinf(h);
+  const float spots[4][2] = {{px + s * 0.38f, py - c * 0.38f},
+                             {px - s * 0.38f, py + c * 0.38f},
+                             {px - c * 0.45f, py - s * 0.45f},
+                             {px + c * 0.45f, py + s * 0.45f}};
+  auto spotFree = [&](float x, float y) {
+    if (closed(x, y) || wet(x, y)) return false;
+    for (auto &b : bodies)
+      if (b.mode && fabsf(b.x - x) < 0.28f && fabsf(b.y - y) < 0.28f) return false;
+    return true;
+  };
+  float x = px, y = py;
+  for (auto &q : spots)
+    if (spotFree(q[0], q[1])) { x = q[0]; y = q[1]; break; }
   placeParkedBody(x, y, h, heroColor, true);
   say("HERO CAR REGENERATED!", 2.6f);
 }

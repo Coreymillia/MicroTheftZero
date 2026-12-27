@@ -19,6 +19,9 @@ float heroCrashCool = 0;      // brief cooldown between damaging crashes
 bool heroBurning = false;     // hero car burst into flames and is waiting to regenerate
 bool heroCatchFirePending = false;   // set by a crash, handled after the collision pass
 float heroBurnT = 0;          // seconds until the hero car is back at the safe house
+float hurtSafe = 0;           // brief grace after a pedestrian lands a hit
+float carFireCool = 0;        // cooldown between fire rolls for the driven car
+bool carFirePending = false;  // non-hero driven car caught fire during the collision pass
 inline float heroSpeedMul() { return 1.0f + (float)heroEngine * HERO_ENGINE_BONUS; }
 inline float heroBoostSeconds() { return WORLD_BOOST_SECONDS + (float)heroTurbo * HERO_TURBO_BONUS; }
 inline float heroBoostCooldown() { return max(2.0f, WORLD_BOOST_COOLDOWN * (1.0f - (float)heroTurbo * HERO_TURBO_COOLDOWN_CUT)); }
@@ -26,6 +29,7 @@ inline float heroDamageCut() { return max(0.2f, 1.0f - (float)heroArmor * HERO_A
 inline float boostSecondsNow() { return meHero ? heroBoostSeconds() : WORLD_BOOST_SECONDS; }
 inline float boostCooldownNow() { return meHero ? heroBoostCooldown() : WORLD_BOOST_COOLDOWN; }
 void heroCatchFire();          // foot.h
+void carCatchFire();           // foot.h
 void respawnHero();            // foot.h
 float boostLeft = 0;          // seconds of burst speed still left
 float boostCool = 0;          // seconds until the next boost is ready

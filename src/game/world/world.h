@@ -31,6 +31,9 @@ void reset() {          // a new game
   heroBurning = false;
   heroCatchFirePending = false;
   heroBurnT = 0;
+  hurtSafe = 0;
+  carFireCool = 0;
+  carFirePending = false;
   heroArmor = heroEngine = heroTurbo = 0;
   heroColor = HERO_PAINT;
   speechText = nullptr;
@@ -66,6 +69,8 @@ void update(float dt, int clicks = 0, int turn = 0, int move = 0, int holdTurn =
     if (speechLeft <= 0) speechText = nullptr;
   }
   if (heroCrashCool > 0) heroCrashCool = max(0.0f, heroCrashCool - dt);
+  if (hurtSafe > 0) hurtSafe = max(0.0f, hurtSafe - dt);
+  if (carFireCool > 0) carFireCool = max(0.0f, carFireCool - dt);
   if (heroBurning) {
     heroBurnT -= dt;
     if (heroBurnT <= 0) respawnHero();
@@ -121,6 +126,10 @@ void update(float dt, int clicks = 0, int turn = 0, int move = 0, int holdTurn =
   if (heroCatchFirePending) {
     heroCatchFirePending = false;
     heroCatchFire();
+  }
+  if (carFirePending) {
+    carFirePending = false;
+    carCatchFire();
   }
   if (onFoot) {
     updateGrab(dt);

@@ -12,6 +12,7 @@ namespace world {
 int stars = 0;
 float starLeft = 0, starNew = 0;   // seconds until the next one goes; how long the new ones still blink
 int starFrom = 0;                  // the first of the new ones
+float footStarCool = 0;            // slows down star gain from on-foot fights
 bool seen = false;                 // a police car sees the player
 
 void addStars(int n) {
@@ -21,7 +22,13 @@ void addStars(int n) {
   starLeft = WORLD_STAR_SECONDS;
   starNew = 1.2f;
 }
+void addFootStars(int n) {
+  if (footStarCool > 0) return;
+  footStarCool = WORLD_FOOT_STAR_COOLDOWN;
+  addStars(n);
+}
 void coolDown(float dt) {
+  if (footStarCool > 0) footStarCool = max(0.0f, footStarCool - dt);
   if (starNew > 0) starNew -= dt;
   if (stars && !seen && (starLeft -= dt) <= 0) {
     stars--;
@@ -204,6 +211,7 @@ void letGo() {       // after the message: no stars, half the coins, and on
 void placePolice() {
   stars = copHits = 0;
   starLeft = starNew = copIn = held = caughtFor = hitLeft = 0;
+  footStarCool = 0;
   seen = false;
 }
 

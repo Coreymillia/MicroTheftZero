@@ -53,6 +53,13 @@ HOT void drawPerson(const Person &p, int32_t x, int32_t z, int32_t k) {
       if (c) *q = pal[c];
     }
   }
+  if (p.fighting) {   // tiny exclamation point over an aggressive pedestrian
+    const int eh = max<int>(4, high * 4 / 10), ew = max<int>(1, eh / 3);
+    const int ex = sx - ew / 2, ey = y0 - eh * 2 - 2;
+    rect(ex - 1, ey - 1, ex + ew + 1, ey + eh + 2, C_BLACK, z8);
+    rect(ex, ey, ex + ew, ey + eh, C_YEL, z8);
+    rect(ex, ey + eh + max<int>(1, eh / 3), ex + ew, ey + eh * 2, C_YEL, z8);
+  }
   if (lies && p.up == 0 && high > 8) {   // stars turn around the head
     static const int8_t OFF[9] = {-4, -3, -1, 2, 4, 4, 2, -1, -3};
     const int hx = flip ? sx + w / 4 : sx - w / 4, phase = (int)(p.t * 9);

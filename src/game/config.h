@@ -80,13 +80,20 @@
 #define WORLD_COP_HIT_SPEED  0.18f   // a police bump only counts as a hit at least this fast, cells per second
 #define WORLD_CAUGHT_SECONDS 3.0f    // the message stays this long
 #define WORLD_DAY_SECONDS    288.0f  // a whole day at normal speed
+#define WORLD_FIGHT_HITS     3       // shoves needed to knock out a fighting pedestrian
+#define WORLD_FIGHT_HIT_SAFE 0.8f    // seconds of grace between pedestrian hits
+#define WORLD_FOOT_STAR_COOLDOWN 3.0f // seconds between wanted-star gains from on-foot assaults
+#define WORLD_CAR_FIRE_CHANCE 0.25f  // chance a non-hero car catches fire on a hard hit
+#define WORLD_CAR_FIRE_MIN_SPEED 0.32f // closing speed needed to roll for a car fire
+#define WORLD_CAR_BURN_SECONDS 6.0f  // how long a regular burning car stays before disappearing
+#define WORLD_CAR_FIRE_ROLL_COOLDOWN 1.0f // seconds between fire rolls for one collision
 
 // ---------- Hero car durability and upgrades ---------------------------------
 #define HERO_HEALTH_MAX       100.0f  // durability of the owned starter car
 #define HERO_CRASH_COOLDOWN   0.55f   // seconds between two damaging impacts
 #define HERO_CRASH_MIN_SPEED  0.26f   // closing speed below this only bumps, no damage
 #define HERO_CRASH_FULL_SPEED 0.85f   // closing speed for a full-strength crash
-#define HERO_CRASH_DAMAGE     55.0f   // damage of a full-speed crash before armor
+#define HERO_CRASH_DAMAGE     3.4f    // damage of a full-speed crash (~30 full hits to burn)
 #define HERO_BURN_SECONDS     3.0f    // wreck burns this long before regenerating at the safe house
 #define HERO_UPGRADE_MAX      2       // levels per garage upgrade
 #define HERO_ARMOR_CUT        0.25f   // crash damage cut per armor level

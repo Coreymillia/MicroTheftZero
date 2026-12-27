@@ -346,7 +346,18 @@ void moveBodies(float dt) {
         continue;
       }
     }
-    if (b.mode == DRIVES) driveTraffic(b, dt);
+    if (b.fireCool > 0) b.fireCool = max(0.0f, b.fireCool - dt);
+    if (b.burning && !b.hero) {
+      b.v = 0;
+      b.vx = b.vy = 0;
+      b.w = 0;
+      b.burnT -= dt;
+      if (b.burnT <= 0) {
+        if (b.fromRoadside) setBit(taken, b.key, false);
+        b = {};
+        continue;
+      }
+    } else if (b.mode == DRIVES) driveTraffic(b, dt);
     else if (b.mode == CHASES) chase(b, dt);
     const float slide = b.vx * b.vx + b.vy * b.vy;
     if (slide > 0) {
@@ -358,7 +369,7 @@ void moveBodies(float dt) {
       const float d = 5 * dt;
       b.w = b.w > d ? b.w - d : b.w < -d ? b.w + d : 0;
     }
-    if (b.mode == CRASHED && slide < 1e-4f && b.w == 0) {
+    if (!b.burning && b.mode == CRASHED && slide < 1e-4f && b.w == 0) {
       b.wait += dt;
       if (b.wait > 1.8f) rejoin(b);
     }
