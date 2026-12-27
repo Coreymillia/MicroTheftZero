@@ -14,7 +14,9 @@ display/input/persistence layer.
 
 - **Native 320x170 free city:** the city renderer, sky, houses, ground, HUD,
   small map, edge sirens, and full-screen map all draw directly at the
-  CardputerZero resolution.
+  CardputerZero resolution. The gameplay minimap bubble has a rotating
+  N/E/S/W compass around its edge, and the full-screen map draws the player as
+  a pink/white arrow pointing in the direction you face.
 - **Street Mode:** a new ride entry that shares the free-city island. Step out
   of the car, walk around, and take any parked or stopped vehicle. Cars wait
   for forward to start and support braking and reverse; getting hit knocks you
