@@ -460,7 +460,11 @@ void exitCar() {
 void enterBody(int idx, bool moving = false) {
   Body b = bodies[idx];
   if (!b.mode) return;
-  if (b.mode == DRIVES || b.mode == CHASES) ejectDriver(b);
+  if (b.mode == DRIVES || b.mode == CHASES) {
+    goals::onDriverTaken(b.driver);
+    ejectDriver(b);
+  }
+  if (b.paint == COPCAR) goals::onPoliceCarTaken();
   me.x = b.x;
   me.y = b.y;
   me.h = wrapAngle(b.h);

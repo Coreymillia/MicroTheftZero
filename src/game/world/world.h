@@ -1,6 +1,7 @@
 #pragma once
 // The free city mode: begin, one step, one picture. The rest of the game only
 // uses this file.
+#include "goals.h"
 #include "crashes.h"
 #include "people.h"
 #include "doors.h"

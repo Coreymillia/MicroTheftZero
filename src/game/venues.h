@@ -273,7 +273,10 @@ void updateArcade(float dt, int turn, int holdTurn, int move, int holdMove, bool
   gravity(human, dt, holdMove < 0 || move < 0);
   updateCpu(dt);
   if (human.over && arcadeResult == 0) arcadeResult = 2;
-  if (cpu.over && arcadeResult == 0) arcadeResult = 1;
+  if (cpu.over && arcadeResult == 0) {
+    arcadeResult = 1;
+    goals::onArcadeWin();
+  }
 }
 void drawTile(int x, int y, int color) {
   gfx->fillRect(x, y, CELL, CELL, PIECE_COLS[color]);
@@ -391,6 +394,7 @@ void renderPaint() {
 
 // ---------- Safe house -----------------------------------------------------------
 void openSafe() {
+  if (world::stars > 0) goals::onSafeHouseCleared();
   world::stars = 0;
   world::copHits = 0;
   world::starLeft = 0;
@@ -463,6 +467,7 @@ void renderImpound() {
 
 void open(int kind) {
   current = kind;
+  goals::onVenueVisited(kind);
   if (kind == ARCADE) resetArcade();
   else if (kind == PAINT) {
     paintSel = world::mePaint < 5 ? world::mePaint : 0;

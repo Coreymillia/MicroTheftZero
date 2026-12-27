@@ -48,6 +48,7 @@ void dropCoins(float x, float y, float vx, float vy) {
 
 void addCoins(int n) {
   mtz_audio::play(mtz_audio::Sfx::COIN);
+  goals::onCoins(n);
   coinsNew = coinPop > 0.5f ? coinsNew + n : n;
   coins = min(MOST_COINS, coins + n);
   coinPop = 1.2f;

@@ -15,6 +15,7 @@
 #include "view3d.h"
 #include "menu.h"
 #include "mode.h"
+#include "world/goals.h"
 #if HAS_WORLD
 #include "world/world.h"
 #include "world/settings.h"
@@ -507,6 +508,51 @@ void drawFps() {
     gfx->print(buf);
 }
 
+void drawGoals() {
+    fullFrame();
+    gfx->fillScreen(C(0x14002e));
+    gfx->setTextSize(2);
+    gfx->setTextColor(C(0xff3ea5));
+    const char *title = "GOALS";
+    gfx->setCursor(screen::cx - (int)strlen(title) * 6, 8);
+    gfx->print(title);
+    char head[40];
+    snprintf(head, sizeof head, "%d OF %d DONE", goals::doneCount(), (int)goals::COUNT);
+    gfx->setTextSize(1);
+    gfx->setTextColor(C(0xffffff));
+    gfx->setCursor(screen::cx - (int)strlen(head) * 3, 28);
+    gfx->print(head);
+    static const int colX[2] = {8, 164};
+    const int rowY = 46, rowH = 18;
+    for (int i = 0; i < goals::COUNT; i++) {
+        const int col = i < 5 ? 0 : 1, row = i < 5 ? i : i - 5;
+        const int x = colX[col], y = rowY + row * rowH;
+        const bool done = goals::isDone(i);
+        gfx->fillRect(x, y, 10, 10, done ? C(0x50ff90) : C(0x0a0014));
+        gfx->drawRect(x, y, 10, 10, done ? C(0xffffff) : C(0x8a7ab0));
+        if (done) {
+            gfx->drawLine(x + 2, y + 5, x + 4, y + 7, C(0x0a0014));
+            gfx->drawLine(x + 4, y + 7, x + 8, y + 2, C(0x0a0014));
+        }
+        char label[40];
+        if (i == goals::DRIVERS) snprintf(label, sizeof label, "%s (%d/3)", goals::LABELS[i], goals::driverCount());
+        else if (i == goals::VENUES) snprintf(label, sizeof label, "%s (%d/5)", goals::LABELS[i], goals::venueCount());
+        else snprintf(label, sizeof label, "%s", goals::LABELS[i]);
+        gfx->setTextColor(done ? C(0x50ff90) : C(0xffffff));
+        gfx->setCursor(x + 16, y + 2);
+        gfx->print(label);
+    }
+    char line[40];
+    snprintf(line, sizeof line, "COINS EARNED %d", goals::state.totalCoins);
+    gfx->setTextColor(C(0xffd84a));
+    gfx->setCursor(screen::cx - (int)strlen(line) * 3, 140);
+    gfx->print(line);
+    const char *back = "PRESS ENTER OR ESC TO GO BACK";
+    gfx->setTextColor(C(0xffb8e0));
+    gfx->setCursor(screen::cx - (int)strlen(back) * 3, 154);
+    gfx->print(back);
+}
+
 }  // namespace
 
 void game_setup() {
@@ -515,6 +561,10 @@ void game_setup() {
     board::begin();
 
     prefs.begin("mtesp32", false);
+    {
+        uint8_t gbuf[goals::SAVE_BYTES];
+        goals::readState(gbuf, (int)prefs.getBytes("goals", gbuf, sizeof gbuf));
+    }
     city::place = min<int>(prefs.getUChar("place", PLACE_DEFAULT), city::PLACES - 1);
     loadSettings();
 #if HAS_WORLD
@@ -636,6 +686,7 @@ void game_loop() {
                 quitRequested = true;
                 return;
             case Mode::HowTo:
+            case Mode::Goals:
                 setMode(Mode::Menu);
                 return;
             case Mode::Settings:
@@ -693,6 +744,7 @@ void game_loop() {
                 case menu::RESUME: continueGame(); break;
                 case menu::START: setMode(Mode::View); break;
                 case menu::SHOW_HOW_TO: setMode(Mode::HowTo); break;
+                case menu::SHOW_GOALS: setMode(Mode::Goals); break;
                 case menu::SHOW_SETTINGS: openSettings(Mode::Menu); break;
                 default: break;
             }
@@ -702,6 +754,10 @@ void game_loop() {
             fullFrame();
             if (HAS_WORLD && clicks) howPage = wrapIndex(howPage + clicks, 3);
             menu::renderHowTo(howPage);
+            if (press) setMode(Mode::Menu);
+            break;
+        case Mode::Goals:
+            drawGoals();
             if (press) setMode(Mode::Menu);
             break;
         case Mode::Settings: {
@@ -905,6 +961,18 @@ void game_loop() {
 #else
     mtz_audio::set_siren_active(false);
 #endif
+    if (goals::dirty) {
+        uint8_t gbuf[goals::SAVE_BYTES];
+        const int n = goals::writeState(gbuf, sizeof gbuf);
+        if (n > 0) prefs.putBytes("goals", gbuf, n);
+        goals::dirty = false;
+    }
+    if (const char *goalDone = goals::takeAnnouncement()) {
+        char buf[48];
+        snprintf(buf, sizeof buf, "GOAL: %s", goalDone);
+        showToast(buf);
+        mtz_audio::play(mtz_audio::Sfx::TALK);
+    }
     if (volumeToastT > 0) {
         volumeToastT -= dt;
         drawVolumeToast();

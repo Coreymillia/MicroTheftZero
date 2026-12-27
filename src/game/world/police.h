@@ -17,6 +17,7 @@ bool seen = false;                 // a police car sees the player
 void addStars(int n) {
   starFrom = starNew > 0 ? min(starFrom, stars) : stars;
   stars = min(MAX_STARS, stars + n);
+  if (stars >= MAX_STARS) goals::onWantedMax();
   starLeft = WORLD_STAR_SECONDS;
   starNew = 1.2f;
 }

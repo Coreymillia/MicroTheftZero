@@ -10,19 +10,19 @@
 
 namespace menu {
 
-enum Item { CONTINUE, PLAY, HOW_TO, SETTINGS, COUNT };
-enum Choice { NONE, RESUME, START, SHOW_HOW_TO, SHOW_SETTINGS };
+enum Item { CONTINUE, PLAY, HOW_TO, GOALS, SETTINGS, COUNT };
+enum Choice { NONE, RESUME, START, SHOW_HOW_TO, SHOW_GOALS, SHOW_SETTINGS };
 
 int selected = 0;
 
 void reset() { selected = 0; }
 
 Choice update(int clicks, bool press, bool canContinue) {
-  const int count = canContinue ? 4 : 3;
+  const int count = canContinue ? 5 : 4;
   selected = wrapIndex(selected + clicks, count);
   if (!press) return NONE;
   const int item = selected + (canContinue ? 0 : 1);
-  return item == CONTINUE ? RESUME : item == PLAY ? START : item == HOW_TO ? SHOW_HOW_TO : SHOW_SETTINGS;
+  return item == CONTINUE ? RESUME : item == PLAY ? START : item == HOW_TO ? SHOW_HOW_TO : item == GOALS ? SHOW_GOALS : SHOW_SETTINGS;
 }
 
 // Start menu, one entry per screen shape (screen::Shape). All positions are
@@ -46,14 +46,16 @@ const Layout LAYOUTS[4] = {
 void render(int battery, bool logo, bool canContinue = false) {
   // Each item sits in its own pill over the scene: black, or pink when selected.
   const uint16_t black = C(0x0a0014), pink = C(0xff3ea5);
-  const Sprite *items[COUNT] = {&SPR_MENU_CONTINUE, &SPR_MENU_PLAY, &SPR_MENU_HOWTO, &SPR_MENU_SETTINGS};
-  const int count = canContinue ? 4 : 3, first = canContinue ? 0 : 1;
+  const Sprite *items[COUNT] = {&SPR_MENU_CONTINUE, &SPR_MENU_PLAY, &SPR_MENU_HOWTO, &SPR_MENU_GOALS, &SPR_MENU_SETTINGS};
+  const int count = canContinue ? 5 : 4, first = canContinue ? 0 : 1;
   const Layout &L = LAYOUTS[screen::shape()];
   const int cx = screen::cx, cy = screen::cy;
   if (L.logo && logo) drawSprite(*L.logo, cy + L.logoY, L.logoX);
-  const int startY = cy + L.listY - (canContinue ? L.gap / 2 : 0);
+  const int gap = count >= 5 ? L.gap - 10 : L.gap;
+  const int midY = cy + L.listY + L.gap;
+  const int startY = midY - ((count - 1) * gap) / 2;
   for (int i = 0; i < count; i++) {
-    int y = startY + i * L.gap;
+    int y = startY + i * gap;
     gfx->fillRoundRect(cx + L.listX - L.pillW / 2, y - L.pillH / 2, L.pillW, L.pillH, L.pillH / 2, i == selected ? pink : black);
     drawSprite(*items[first + i], y, L.listX);
   }

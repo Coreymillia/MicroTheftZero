@@ -57,6 +57,12 @@ display/input/persistence layer.
   remembered. Volume and mute are adjusted in game with `Fn+A` (mute), `Fn+S`
   (down), and `Fn+D` (up) and are remembered between runs; the desktop
   emulator uses `0`, `-`, `=`, and `T` for the same controls.
+- **Career goals:** a **GOALS** entry in the main menu shows nine persistent
+  milestones with checkboxes and progress: 10/50/100 coins earned, taking a car
+  from each driver type, visiting all five venues, winning the arcade, stealing
+  a police car, escaping cops at the safe house, and reaching five wanted stars.
+  Goal progress is saved separately from the run save, so it survives both
+  Continue and New Game.
 - **Continue / New Game:** city and Street Mode runs auto-save the player
   state (position, on-foot/vehicle state, paint, health, coins, wanted stars,
   impound state, and last parked car) when paused, when exiting to the menu,
@@ -141,6 +147,7 @@ The packaged artifact is written to `dist/` (current version: `0.2.1`,
 | ![](screenshot/microtheft-diner.png) | ![](screenshot/microtheft-road3d.png) |
 | ![](screenshot/microtheft-citymap.png) | ![](screenshot/microtheft-settings.png) |
 | ![](screenshot/microtheft-view.png) | ![](screenshot/microtheft-howto.png) |
+| ![](screenshot/microtheft-goals.png) | |
 
 ## Credits and license
 
