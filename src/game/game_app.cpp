@@ -115,21 +115,23 @@ void useShoveAction() { world::shoveNearby(); }
 
 void drawCityPrompt() {
     if (world::outFor > 0) return;
-    const char *msg = nullptr;
-    if (world::onFoot) {
-        const int venue = world::venueAtDoorKind();
-        if (world::grabTarget >= 0) msg = "HOLD ON!";
-        else if (venue >= 0) msg = world::venuePrompt(venue);
-        else if (world::canEnter()) msg = "E ENTER CAR";
-        else if (world::canGrab()) msg = "E GRAB CAR";
-        else if (world::canTalk()) msg = "E TALK  CTRL SHOVE";
-    } else if (ride == STREET_MODE) {
-        msg = "E GET OUT";
+    const char *msg = world::jobPrompt();
+    if (!msg) {
+        if (world::onFoot) {
+            const int venue = world::venueAtDoorKind();
+            if (world::grabTarget >= 0) msg = "HOLD ON!";
+            else if (venue >= 0) msg = world::venuePrompt(venue);
+            else if (world::canEnter()) msg = "E ENTER CAR";
+            else if (world::canGrab()) msg = "E GRAB CAR";
+            else if (world::canTalk()) msg = "E TALK  CTRL SHOVE";
+        } else if (ride == STREET_MODE) {
+            msg = "E GET OUT";
+        }
     }
     if (!msg) return;
     gfx->setTextSize(1);
     const int w = (int)strlen(msg) * 6 + 10, x = screen::cx - w / 2;
-    const int y = world::showClock ? 22 : 4;
+    const int y = world::jobActive() ? (world::showClock ? 36 : 20) : (world::showClock ? 22 : 4);
     gfx->fillRoundRect(x, y, w, 12, 6, C(0x0a0014));
     gfx->drawRoundRect(x, y, w, 12, 6, C(0xff3ea5));
     gfx->setTextColor(C(0xffffff));
@@ -208,6 +210,27 @@ void drawHeroHealth() {
     const uint16_t col = hp > 0.55f ? C(0x50ff90) : hp > 0.28f ? C(0xffd84a) : C(0xff4a4a);
     const int fw = (int)(barW * hp + 0.5f);
     if (fw > 0) gfx->fillRect(bx, by, fw, bh, col);
+}
+
+void drawJobHud() {
+    if (!world::jobActive()) return;
+    char buf[48];
+    const float px = world::onFoot ? world::foot.x : world::me.x;
+    const float py = world::onFoot ? world::foot.y : world::me.y;
+    const float dist = hypotf(world::jobTargetX() - px, world::jobTargetY() - py);
+    const int sec = max(0, (int)ceilf(world::job.timeLeft));
+    const bool delivery = world::job.type == world::JOB_DELIVERY;
+    snprintf(buf, sizeof buf, "%s %s %dS %dC", delivery ? "DELIVERY" : "TAXI",
+             world::job.stage == world::JOB_STAGE_PICKUP ? "PICKUP" : "DROP", sec, (int)ceilf(dist));
+    gfx->setTextSize(1);
+    const int w = (int)strlen(buf) * 6 + 10, x = screen::cx - w / 2;
+    const int y = world::showClock ? 22 : 4;
+    const bool urgent = world::job.timeLeft < 10.0f && ((int)(world::me.t * 6.0f) & 1);
+    gfx->fillRoundRect(x, y, w, 12, 6, C(0x0a0014));
+    gfx->drawRoundRect(x, y, w, 12, 6, urgent ? C(0xff4a4a) : (delivery ? C(0x3ef0ff) : C(0xffd84a)));
+    gfx->setTextColor(C(0xffffff));
+    gfx->setCursor(x + 5, y + 3);
+    gfx->print(buf);
 }
 
 void drawOut() {
@@ -913,6 +936,7 @@ void game_loop() {
             drawCityPrompt();
             drawHealth();
             drawHeroHealth();
+            drawJobHud();
             drawSpeech();
             drawOut();
             drawBoostMeter();

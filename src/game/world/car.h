@@ -2,6 +2,7 @@
 // The player's car, the camera behind it, and the driver who takes over when
 // nobody plays.
 #include "island.h"
+#include "job.h"
 #include "platform/mtz_audio.h"
 
 namespace world {

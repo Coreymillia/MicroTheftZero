@@ -88,6 +88,15 @@
 #define WORLD_CAR_BURN_SECONDS 6.0f  // how long a regular burning car stays before disappearing
 #define WORLD_CAR_FIRE_ROLL_COOLDOWN 1.0f // seconds between fire rolls for one collision
 
+// ---------- City jobs --------------------------------------------------------
+#define JOB_DELIVERY_TIME    70.0f   // seconds to pick up and deliver a package
+#define JOB_DELIVERY_REWARD  15      // coins for a completed delivery
+#define JOB_DELIVERY_RADIUS  0.95f   // cells from the target that count as arrival
+#define JOB_TAXI_TIME        80.0f   // seconds to collect and drop off a fare
+#define JOB_TAXI_REWARD      18      // coins for a completed taxi fare
+#define JOB_TAXI_RADIUS      1.0f    // cells from the target that count as arrival
+#define JOB_TAXI_STOP_SPEED  0.22f   // taxi pickup/drop-off needs the car this slow
+
 // ---------- Hero car durability and upgrades ---------------------------------
 #define HERO_HEALTH_MAX       100.0f  // durability of the owned starter car
 #define HERO_CRASH_COOLDOWN   0.55f   // seconds between two damaging impacts

@@ -7,7 +7,7 @@
 
 namespace world {
 
-enum VenueKind : uint8_t { V_ARCADE, V_PAINT, V_SAFE, V_DINER, V_IMPOUND, V_COUNT };
+enum VenueKind : uint8_t { V_ARCADE, V_PAINT, V_SAFE, V_DINER, V_IMPOUND, V_JOBS, V_COUNT };
 
 struct VenueSpot {
   float x, y;                  // where the player stands to use the door
@@ -15,14 +15,14 @@ struct VenueSpot {
   uint8_t kind;
 };
 
-const int MAX_VENUES = 5;
+const int MAX_VENUES = 6;
 VenueSpot venues[MAX_VENUES];
 int venueCount = 0;
 
 void placeVenues() {
   venueCount = 0;
   VenueSpot best[MAX_VENUES] = {};
-  float bestD[MAX_VENUES] = {1e9f, 1e9f, 1e9f, 1e9f, 1e9f};
+  float bestD[MAX_VENUES] = {1e9f, 1e9f, 1e9f, 1e9f, 1e9f, 1e9f};
   const float startX = 28.5f, startY = 43.5f;
   for (int cy = 34; cy <= 52; cy++) for (int cx = 20; cx <= 36; cx++) {
     if (!houseAt(cx, cy)) continue;
@@ -67,6 +67,7 @@ inline const char *venuePrompt(int kind) {
     case V_PAINT: return "E ENTER GARAGE";
     case V_SAFE: return "E ENTER SAFE HOUSE";
     case V_DINER: return "E ENTER DINER";
+    case V_JOBS: return "E ENTER JOB BOARD";
     default: return "E ENTER IMPOUND";
   }
 }

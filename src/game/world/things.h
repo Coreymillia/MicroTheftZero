@@ -125,7 +125,7 @@ HOT void drawStack(int cx, int base, int r, int n, int z8) {   // coins lying on
 }
 
 // ---------- From far to near -------------------------------------------------------------
-enum Kind : uint8_t { T_PALM, T_LAMP, T_CAR, T_BODY, T_FALLEN, T_PERSON, T_COIN, T_DROP, T_ME, T_FOOT, T_BEACH };
+enum Kind : uint8_t { T_PALM, T_LAMP, T_CAR, T_BODY, T_FALLEN, T_PERSON, T_COIN, T_DROP, T_ME, T_FOOT, T_BEACH, T_JOB };
 struct Thing {
   int32_t z, x, wx, wy;    // as the camera sees it, and its place in 1/4096 cell
   Kind kind;
@@ -288,6 +288,17 @@ HOT void drawThing(const Thing &t) {
       if (d.t < DROP_SECONDS - 4 || (int)(d.t * 6) & 1) drawStack(sx, base - (int)(d.up * 4096) * F / t.z, coinR, d.n, z8);
       break;
     }
+    case T_JOB: {
+      const int bob = (int)(sinf(me.t * 4.0f) * 2.0f);
+      const int w = max<int>(2, k * 16 >> 16), h = max<int>(3, k * 24 >> 16);
+      const int cy = base - max<int>(8, k * 62 >> 16) - bob;
+      const uint8_t col = jobOnDropoff() ? C_MINT : C_YEL;
+      rect(sx - 1, cy, sx + 1, max(1, base - 1), col, z8);
+      disc(sx, cy, w + 1, h + 1, C_BLACK, z8);
+      disc(sx, cy, w, h, col, z8);
+      disc(sx, cy, max<int>(1, w / 2), max<int>(1, h / 2), C_WHITE, z8);
+      break;
+    }
     case T_ME: {
       const bool cop = mePaint == COPCAR;
       drawCar(t.wx, t.wy, t.c, t.s, PAINTS[mePaint], {braking, cop, cop && copSiren});
@@ -311,6 +322,7 @@ void drawThings() {
   }
   for (int i = 0; i < WALKERS; i++) if (people[i].mood) addAt(people[i].x, people[i].y, T_PERSON, i);
   for (int i = 0; i < DROPS; i++) if (drops[i].n) addAt(drops[i].x, drops[i].y, T_DROP, i);
+  if (jobActive()) addAt(jobTargetX(), jobTargetY(), T_JOB, 0);
   for (int i = 0; i < BEACH_MAX; i++)
     if (beachProps[i].active)
       addThing((int32_t)(beachProps[i].x * 4096), (int32_t)(beachProps[i].y * 4096), T_BEACH, i, 0, 0, 250);

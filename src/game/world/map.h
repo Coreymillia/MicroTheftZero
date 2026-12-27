@@ -64,9 +64,9 @@ HOT void drawMap(const MapView &m) {
   const int copSize = m.r || m.px < 5 ? 2 : m.px < 9 ? 3 : 4;
   for (int i = COP0; i < BODIES; i++) if (bodies[i].mode == CHASES) dot(bodies[i].x, bodies[i].y, copSize, blink() ? C_TAIL : C_SIREN, C_BLACK);
   dot(me.x, me.y, m.r ? 4 : 7, C_PINK, C_WHITE);   // the player
-  // Venues: colored dots, and letters on the zoomed-in big map (A/P/S/D/I).
-  static const uint8_t VENUE_COL[5] = {C_PINK, C_YEL, C_MINT, C_TAIL, C_BLUE};
-  static const char VENUE_LETTER[6] = "AGSDI";
+  // Venues: colored dots, and letters on the zoomed-in big map (A/G/S/D/I/J).
+  static const uint8_t VENUE_COL[6] = {C_PINK, C_YEL, C_MINT, C_TAIL, C_BLUE, C_WHITE};
+  static const char VENUE_LETTER[7] = "AGSDIJ";
   for (int i = 0; i < venueCount; i++) {
     const float vx = venues[i].x - m.midX, vy = venues[i].y - m.midY;
     const int a = (int)lroundf((vy * c - vx * s) * m.px), b = (int)lroundf(-(vx * c + vy * s) * m.px);
@@ -80,14 +80,15 @@ HOT void drawMap(const MapView &m) {
       disc(px, py, size + 1, size + 1, C_BLACK, -1);
       disc(px, py, size, size, VENUE_COL[venues[i].kind], -1);
       if (m.px >= 3.4f) {   // tiny 3x5 letters above the dot
-        static const uint8_t GLY[5][5] = {
+        static const uint8_t GLY[6][5] = {
           {2, 5, 7, 5, 5},   // A
-          {6, 5, 6, 4, 4},   // P
+          {7, 4, 5, 5, 7},   // G
           {3, 4, 2, 1, 6},   // S
           {6, 5, 5, 5, 6},   // D
           {7, 2, 2, 2, 7},   // I
+          {1, 1, 1, 5, 2},   // J
         };
-        const uint8_t *g = GLY[venues[i].kind < 5 ? venues[i].kind : 0];
+        const uint8_t *g = GLY[venues[i].kind < 6 ? venues[i].kind : 0];
         const int lx = px - 1, ly = py - 9;
         for (int r = 0; r < 5; r++) for (int c = 0; c < 3; c++) {
           if (!(g[r] >> (2 - c) & 1)) continue;
@@ -95,6 +96,17 @@ HOT void drawMap(const MapView &m) {
           rect(lx + c, ly + r, lx + c + 1, ly + r + 1, C_WHITE, -1);
         }
       }
+    }
+  }
+  if (jobActive()) {
+    const float jx = jobTargetX() - m.midX, jy = jobTargetY() - m.midY;
+    const int a = (int)lroundf((jy * c - jx * s) * m.px), b = (int)lroundf(-(jx * c + jy * s) * m.px);
+    if (a * a + b * b < reach * reach) {
+      const int px = m.cx + a, py = m.cy + b;
+      const int size = m.r ? 3 : (m.px >= 5 ? 5 : 4);
+      const uint8_t col = jobOnDropoff() ? C_MINT : C_YEL;
+      disc(px, py, size + 1, size + 1, C_BLACK, -1);
+      disc(px, py, size, size, ((int)(me.t * 5) & 1) ? C_WHITE : col, -1);
     }
   }
 }

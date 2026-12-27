@@ -43,11 +43,17 @@ display/input/persistence layer.
   change) and hero upgrades (ARMOR cuts crash damage, ENGINE adds speed, TURBO
   lengthens boost and speeds recharge; 10 coins for level 1 and 25 for level
   2), a diner (3 coins restores health), a safe house that clears wanted stars,
-  refills boost and repairs the hero car, and an impound lot to reclaim a car
-  taken when caught while driving. Venues are also marked on the city map with
-  colored dots and A/G/S/D/I letters when zoomed in. The arcade's Tetris vs CPU includes a
+  refills boost and repairs the hero car, an impound lot to reclaim a car taken
+  when caught while driving, and a job board. Venues are also marked on the
+  city map with colored dots and A/G/S/D/I/J letters when zoomed in. The arcade's Tetris vs CPU includes a
   ghost piece for your playfield. Street Mode has 5 health pips; being run over costs one, and at
   zero you wake at the safe house after losing half your coins.
+- **City jobs:** accept a **DELIVERY** (+15 coins, pick up a package then
+  deliver it) or **TAXI** fare (+18 coins, stop beside a passenger then drive
+  them to their stop) at the Job Board. Active jobs show a timer/distance pill,
+  a pulsing target on the map, and a floating world beacon; taxi pickup and
+  drop-off need the car slowed down. Job times, rewards, and radii live in
+  `config.h`, and active jobs persist in the save.
 - **Beach props:** dry beach sand has umbrellas, chairs, towels, and balls.
   Walk into them in Street Mode to push chairs and umbrellas around, roll or
   kick balls, and walk over towels.
@@ -149,7 +155,7 @@ The packaged artifact is written to `dist/` (current version: `0.2.1`,
 | `src/game/` | Ported game headers: rules, 2D/3D road views, native wide free city, menus, sprites, venue overlays (`venues.h`) |
 | `src/game/game_app.cpp` | The original sketch loop adapted to a cooperative CardputerZero tick |
 | `src/game/boards/cardputerzero.h` | Board hooks, main RGB565 canvas, city presentation, battery hook |
-| `src/game/world/` | Free-city engine: renderer, traffic, people, driver traits, foot mode, doors/venues (`doors.h`), beach props (`beach.h`) |
+| `src/game/world/` | Free-city engine: renderer, traffic, people, driver traits, foot mode, doors/venues (`doors.h`), jobs (`jobs.h`), beach props (`beach.h`) |
 | `src/compat/` | Arduino, `Arduino_GFX`, `Preferences`, timing, and random shims |
 | `src/platform/` | Keyboard input, synthesized audio (`mtz_audio`), ffplay stream radio (`mtz_stream`), battery sysfs reader, shared screen/framebuffer |
 | `src/app/` | LVGL display/desktop emulator lifecycle |
@@ -161,8 +167,9 @@ The packaged artifact is written to `dist/` (current version: `0.2.1`,
 | | |
 | --- | --- |
 | ![](screenshot/microtheft-street.png) | ![](screenshot/microtheft-city.png) |
-| ![](screenshot/microtheft-arcade.png) | ![](screenshot/microtheft-paint.png) |
-| ![](screenshot/microtheft-diner.png) | ![](screenshot/microtheft-road3d.png) |
+| ![](screenshot/microtheft-arcade.png) | ![](screenshot/microtheft-jobs.png) |
+| ![](screenshot/microtheft-paint.png) | ![](screenshot/microtheft-diner.png) |
+| ![](screenshot/microtheft-road3d.png) | |
 | ![](screenshot/microtheft-citymap.png) | ![](screenshot/microtheft-settings.png) |
 | ![](screenshot/microtheft-view.png) | ![](screenshot/microtheft-howto.png) |
 | ![](screenshot/microtheft-goals.png) | |

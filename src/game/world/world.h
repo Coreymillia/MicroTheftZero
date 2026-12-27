@@ -8,6 +8,7 @@
 #include "beach.h"
 #include "hud.h"
 #include "foot.h"
+#include "jobs.h"
 #include "save.h"
 
 namespace world {
@@ -36,6 +37,7 @@ void reset() {          // a new game
   carFirePending = false;
   heroArmor = heroEngine = heroTurbo = 0;
   heroColor = HERO_PAINT;
+  job = {};
   speechText = nullptr;
   speechLeft = 0;
   reversing = false;
@@ -138,6 +140,7 @@ void update(float dt, int clicks = 0, int turn = 0, int move = 0, int holdTurn =
   coolDown(dt);
   moveCoins(dt);
   movePeople(dt);
+  updateJob(dt);
   moveSky(dt, rnd());
   moveCamera(dt);
 }

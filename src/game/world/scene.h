@@ -163,6 +163,7 @@ HOT void wallColumn(int x, int y0, int y1, uint32_t z, int32_t s, int side, uint
       else if (v.kind == V_SAFE) accent = C_MINT;
       else if (v.kind == V_DINER) accent = C_TAIL;
       else if (v.kind == V_IMPOUND) accent = C_BLUE;
+      else if (v.kind == V_JOBS) accent = C_WHITE;
       vlineIn(x, y0, y1, doorTop, y1, DARK + fade);
       vlineIn(x, y0, y1, doorTop - awnH, doorTop, accent);
       break;

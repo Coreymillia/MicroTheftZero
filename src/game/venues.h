@@ -11,7 +11,7 @@
 
 namespace venues {
 
-enum Kind : uint8_t { ARCADE, PAINT, SAFE, DINER, IMPOUND, COUNT };
+enum Kind : uint8_t { ARCADE, PAINT, SAFE, DINER, IMPOUND, JOBS, COUNT };
 
 int current = ARCADE;
 
@@ -528,6 +528,79 @@ void renderImpound() {
   if (impoundMsg) txtc(impoundMsg, 160, 144, C(0xffffff));
 }
 
+// ---------- Job board ----------------------------------------------------------------
+int jobSel = 0, jobLastDir = 0;
+float jobRepeat = 0;
+const char *jobBoardMsg = nullptr;
+
+void stepJobBoard(int dir) {
+  jobSel = (jobSel + dir + 2) % 2;
+  jobBoardMsg = nullptr;
+}
+bool updateJobBoard(float dt, int turn, int holdTurn, bool press) {
+  if (world::jobActive()) {
+    if (press) {
+      world::cancelJob();
+      jobBoardMsg = "JOB ABANDONED";
+      mtz_audio::play(mtz_audio::Sfx::SELECT);
+    }
+    return false;
+  }
+  if (holdTurn != 0) {
+    if (holdTurn != jobLastDir) {
+      stepJobBoard(holdTurn > 0 ? 1 : -1);
+      jobLastDir = holdTurn;
+      jobRepeat = 0.22f;
+    } else if ((jobRepeat -= dt) <= 0) {
+      stepJobBoard(holdTurn > 0 ? 1 : -1);
+      jobRepeat = 0.09f;
+    }
+  } else {
+    jobLastDir = 0;
+    if (turn != 0) stepJobBoard(turn > 0 ? 1 : -1);
+  }
+  if (!press) return false;
+  if (jobSel == 0) world::startDelivery();
+  else world::startTaxi();
+  mtz_audio::play(mtz_audio::Sfx::SELECT);
+  return true;
+}
+void renderJobBoard() {
+  gfx->fillScreen(C(0x0a0014));
+  txtc("JOB BOARD", 160, 8, C(0x3ef0ff), 2);
+  char buf[40];
+  snprintf(buf, sizeof buf, "COINS %d", world::coins);
+  txtc(buf, 160, 28, C(0xffd84a));
+  if (world::jobActive()) {
+    const bool delivery = world::job.type == world::JOB_DELIVERY;
+    txtc(delivery ? "ACTIVE: DELIVERY" : "ACTIVE: TAXI", 160, 50, C(0xff3ea5));
+    snprintf(buf, sizeof buf, "TIME %dS", (int)world::job.timeLeft);
+    txtc(buf, 160, 68, C(0xffffff));
+    const char *stage = delivery ? (world::job.stage == world::JOB_STAGE_PICKUP ? "PICK UP PACKAGE" : "DELIVER PACKAGE")
+                                 : (world::job.stage == world::JOB_STAGE_PICKUP ? "PICK UP PASSENGER" : "DROP OFF PASSENGER");
+    txtc(stage, 160, 84, C(0x50ff90));
+    txtc("PRESS ENTER TO ABANDON JOB", 160, 114, C(0xffb8e0));
+    txtc("ESC LEAVE", 160, 128, C(0xffb8e0));
+  } else {
+    static const char *const NAMES[2] = {"DELIVERY", "TAXI"};
+    static const char *const SUB[2] = {"PICKUP THEN DROP", "PASSENGER FARE"};
+    static const char *const DESC[2] = {"PICK UP A PACKAGE THEN DELIVER IT", "CARRY A PASSENGER TO THEIR STOP"};
+    for (int i = 0; i < 2; i++) {
+      const int x = i == 0 ? 20 : 166, w = 134, y = 46, h = 64;
+      const bool sel = i == jobSel;
+      gfx->fillRoundRect(x, y, w, h, 7, sel ? C(0x3a145a) : C(0x1c0a34));
+      gfx->drawRoundRect(x, y, w, h, 7, sel ? C(0xffd84a) : C(0x8a3ab0));
+      txtc(NAMES[i], x + w / 2, y + 8, sel ? C(0xffffff) : C(0xb7a6ff), 2);
+      snprintf(buf, sizeof buf, "+%d COINS", i == 0 ? JOB_DELIVERY_REWARD : JOB_TAXI_REWARD);
+      txtc(buf, x + w / 2, y + 32, C(0xffd84a));
+      txtc(SUB[i], x + w / 2, y + 46, C(0x8a7aa8));
+    }
+    txtc(DESC[jobSel], 160, 118, C(0x3ef0ff));
+    txtc("A/D CHOOSE  ENTER ACCEPT  ESC LEAVE", 160, 134, C(0xffb8e0));
+  }
+  if (jobBoardMsg) txtc(jobBoardMsg, 160, 152, C(0xffffff));
+}
+
 void open(int kind) {
   current = kind;
   goals::onVenueVisited(kind);
@@ -550,6 +623,7 @@ bool update(float dt, int turn, int holdTurn, int move, int holdMove, bool press
   if (current == SAFE) return press;
   if (current == DINER) { updateDiner(press); return false; }
   if (current == IMPOUND) { updateImpound(press); return false; }
+  if (current == JOBS) return updateJobBoard(dt, turn, holdTurn, press);
   return false;
 }
 
@@ -558,6 +632,7 @@ void render() {
   else if (current == PAINT) renderGarage();
   else if (current == DINER) renderDiner();
   else if (current == IMPOUND) renderImpound();
+  else if (current == JOBS) renderJobBoard();
   else renderSafe();
 }
 

@@ -7,7 +7,7 @@
 namespace world {
 
 const uint32_t SAVE_MAGIC = 0x4D545331u;   // "MTS1"
-const uint16_t SAVE_VERSION = 3;
+const uint16_t SAVE_VERSION = 4;
 
 struct SavedGame {
   uint32_t magic;
@@ -36,6 +36,41 @@ struct SavedGame {
   uint8_t impoundedHero;
   float heroX, heroY, heroH;
   // Version 3: hero durability, upgrades and fire/regeneration state.
+  uint8_t heroArmor, heroEngine, heroTurbo;
+  uint8_t heroBurning, heroColor;
+  float heroHealth, heroBurnT;
+  // Version 4: active city job.
+  uint8_t jobType, jobStage;
+  int16_t jobReward;
+  float jobPickupX, jobPickupY, jobDropX, jobDropY, jobTimeLeft;
+};
+
+// Layout of version 3 saves (migrated to v4 defaults).
+struct SavedGameV3 {
+  uint32_t magic;
+  uint16_t version;
+  uint8_t ride;
+  uint8_t onFoot;
+  uint8_t paint;
+  uint8_t copSiren;
+  uint8_t carImpounded;
+  uint8_t impoundedPaint;
+  uint8_t hasParked;
+  uint8_t parkedPaint;
+  uint8_t driveOn;
+  uint8_t reserved;
+  int16_t health;
+  int32_t coins;
+  int32_t stars;
+  int32_t copHits;
+  float x, y, h;
+  float starLeft, starNew, hitLeft;
+  float parkedX, parkedY, parkedH;
+  uint8_t meHero;
+  uint8_t hasHero;
+  uint8_t heroPaint;
+  uint8_t impoundedHero;
+  float heroX, heroY, heroH;
   uint8_t heroArmor, heroEngine, heroTurbo;
   uint8_t heroBurning, heroColor;
   float heroHealth, heroBurnT;
@@ -105,6 +140,9 @@ bool parseSave(const uint8_t *buf, int len, SavedGame &s) {
   if (version == SAVE_VERSION) {
     if (len < SAVE_BYTES) return false;
     memcpy(&s, buf, sizeof s);
+  } else if (version == 3) {
+    if (len < (int)sizeof(SavedGameV3)) return false;
+    memcpy(&s, buf, sizeof(SavedGameV3));
   } else if (version == 2) {
     if (len < (int)sizeof(SavedGameV2)) return false;
     memcpy(&s, buf, sizeof(SavedGameV2));
@@ -129,6 +167,9 @@ bool validSave(const uint8_t *buf, int len, uint8_t *rideOut = nullptr) {
   if (s.heroArmor > HERO_UPGRADE_MAX || s.heroEngine > HERO_UPGRADE_MAX || s.heroTurbo > HERO_UPGRADE_MAX) return false;
   if (s.heroBurning > 1) return false;
   if (s.heroHealth < 0.0f || s.heroHealth > HERO_HEALTH_MAX + 0.01f) return false;
+  if (s.jobType > 2 || s.jobStage > 1) return false;
+  if (s.jobReward < 0 || s.jobReward > 1000) return false;
+  if (s.jobTimeLeft < 0.0f || s.jobTimeLeft > 600.0f) return false;
   if (rideOut) *rideOut = s.ride;
   return true;
 }
@@ -161,6 +202,14 @@ bool writePlayerSave(uint8_t *buf, int maxLen, uint8_t ride) {
   s.heroColor = heroColor;
   s.heroHealth = heroHealth;
   s.heroBurnT = heroBurnT;
+  s.jobType = job.type;
+  s.jobStage = job.stage;
+  s.jobReward = job.reward;
+  s.jobPickupX = job.pickupX;
+  s.jobPickupY = job.pickupY;
+  s.jobDropX = job.dropX;
+  s.jobDropY = job.dropY;
+  s.jobTimeLeft = job.timeLeft;
   if (onFoot) {
     s.x = foot.x;
     s.y = foot.y;
@@ -213,6 +262,17 @@ bool applyPlayerSave(const uint8_t *buf, int len) {
   heroBurnT = heroBurning ? max(0.1f, s.heroBurnT) : 0.0f;
   heroColor = s.heroColor <= 6 ? s.heroColor : HERO_PAINT;
   if (!heroBurning && heroHealth <= 0.0f) heroHealth = HERO_HEALTH_MAX;
+  job = {};
+  if (s.jobType >= JOB_DELIVERY && s.jobType <= JOB_TAXI) {
+    job.type = s.jobType;
+    job.stage = s.jobStage;
+    job.reward = s.jobReward;
+    job.pickupX = s.jobPickupX;
+    job.pickupY = s.jobPickupY;
+    job.dropX = s.jobDropX;
+    job.dropY = s.jobDropY;
+    job.timeLeft = s.jobTimeLeft;
+  }
   health = constrain((int)s.health, 1, MAX_HEALTH);
   coins = max(0, s.coins);
   stars = constrain(s.stars, 0, MAX_STARS);
