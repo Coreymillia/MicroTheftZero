@@ -21,7 +21,7 @@ const menu::Line CLOCK = {&SPR_SET_CLOCK, &showClock, ON_OFF, 2};
 const menu::Line WEATHER = {&SPR_SET_WEATHER, &weatherChoice, WEATHER_NAMES, WEATHERS + 1};
 const menu::Line SMALL_MAP = {&SPR_SET_MAP, &smallMap, ON_OFF, 2};
 const menu::Line SOUND = {&SPR_SET_SOUND, &soundOn, ON_OFF, 2};
-const menu::Line RADIO = {&SPR_SET_RADIO, &radioOn, ON_OFF, 2};
+const menu::Line RADIO = {&SPR_SET_RADIO, nullptr, nullptr, 0};   // opens the SET RADIO submenu
 const menu::Line START_SCREEN = {&SPR_SET_START, &stillStart, START_NAMES, 2};
 const menu::Line SETTINGS[] = {TIME, SPEED, CLOCK, WEATHER, SMALL_MAP, SOUND, RADIO, START_SCREEN, menu::PLACE, menu::GO_BACK};
 const menu::Line PAUSE_SETTINGS[] = {TIME, SPEED, CLOCK, WEATHER, SMALL_MAP, SOUND, RADIO, menu::GO_BACK};   // while a game is paused
@@ -30,7 +30,7 @@ const menu::Line PAUSE_SETTINGS[] = {TIME, SPEED, CLOCK, WEATHER, SMALL_MAP, SOU
 const uint8_t ROAD_TIME[TIMES] = {city::SUNSET, city::DAY, city::DAY, city::SUNSET, city::NIGHT};
 
 // Stored as one block. New ones go to the end, so what is stored stays right.
-const menu::Line *const KEPT[] = {&TIME, &SPEED, &WEATHER, &CLOCK, &SMALL_MAP, &START_SCREEN, &SOUND, &RADIO};
+const menu::Line *const KEPT[] = {&TIME, &SPEED, &WEATHER, &CLOCK, &SMALL_MAP, &START_SCREEN, &SOUND};
 const int KEPT_COUNT = sizeof KEPT / sizeof *KEPT;
 
 void applySettings() {
@@ -41,6 +41,7 @@ void applySettings() {
 }
 void loadSettings(const uint8_t *stored, int count) {
   for (int i = 0; i < min(count, KEPT_COUNT); i++) if (stored[i] < KEPT[i]->count) *KEPT[i]->value = stored[i];
+  if (count >= 8) radioOn = stored[7] ? 1 : 0;   // old settings block stored Radio On/Off at the end
   applySettings();
 }
 void storeSettings(uint8_t *to) {

@@ -15,6 +15,7 @@ set(APP_DRM_CONNECTOR_ID "-1" CACHE STRING "DRM connector id used when APP_USE_D
 set(APP_USE_DRM OFF CACHE BOOL "Enable LVGL Linux DRM/KMS backend for embedded Linux builds")
 set(CM0_ALLOW_FETCH_DEPS ON CACHE BOOL "Allow downloading missing CM0 BSP/dependencies during cross builds")
 
+find_package(CURL REQUIRED)
 include(FetchContent)
 
 set(CONFIG_LV_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -263,6 +264,7 @@ add_executable(${PROJECT_NAME}
     src/platform/mtz_system.cpp
     src/platform/mtz_audio.cpp
     src/platform/mtz_stream.cpp
+    src/platform/mtz_radio_browser.cpp
     src/compat/arduino.cpp
     src/compat/arduino_gfx.cpp
     src/game/game_app.cpp
@@ -275,6 +277,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/game"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/app"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/platform"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/third_party"
 )
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE
@@ -286,7 +289,7 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
     APP_USE_DRM=$<BOOL:${APP_USE_DRM}>
 )
 
-target_link_libraries(${PROJECT_NAME} PRIVATE lvgl)
+target_link_libraries(${PROJECT_NAME} PRIVATE lvgl CURL::libcurl)
 if(USE_DESKTOP)
     target_link_libraries(${PROJECT_NAME} PRIVATE SDL2::SDL2)
 else()

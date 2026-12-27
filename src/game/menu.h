@@ -136,7 +136,7 @@ struct Line {
   const Sprite *const *names;    // one for each value
   uint8_t count;
 };
-enum Change { NOTHING, CHANGED, DONE };
+enum Change { NOTHING, CHANGED, DONE, OPEN_RADIO };
 
 const Sprite *const PLACE_NAMES[city::PLACES] = {&SPR_HIGHWAY, &SPR_BEACH, &SPR_CITY};
 const Sprite *const TIME_NAMES[city::TIMES] = {&SPR_DAY, &SPR_SUNSET, &SPR_NIGHT};
@@ -157,6 +157,7 @@ Change updateSettings(int clicks, bool press) {
   setting = wrapIndex(setting + clicks, lineCount);
   if (!press) return NOTHING;
   const Line &l = lines[setting];
+  if (l.name == &SPR_SET_RADIO) return OPEN_RADIO;
   if (!l.value) return DONE;
   *l.value = wrapIndex(*l.value + 1, l.count);
   return CHANGED;

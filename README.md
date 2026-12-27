@@ -93,12 +93,17 @@ display/input/persistence layer.
   Country). If the network or a stream is unavailable it falls back to the
   built-in chill/upbeat loops. `R` toggles the radio off/on (sound effects
   only), and `T` cycles stations while driving; the selected station is
-  remembered. Volume and mute are adjusted in game with `Fn+A` (mute), `Fn+S`
-  (down), and `Fn+D` (up) and are remembered between runs; the desktop
-  emulator uses `0`, `-`, `=`, and `T` for the same controls. Wanted stars no
-  longer loop a siren: gaining a star plays a short siren chirp and losing one
-  plays a soft settle tone. Only a stolen police car with its siren on (`G`)
-  loops the siren, and `P` toggles all police siren audio on/off (remembered).
+  remembered. The Settings **SET RADIO** row opens a dedicated submenu with
+  Radio On/Off, three station slots, **SEARCH + ADD**, **DELETE SLOT** and
+  **RESET DEFAULTS**. Search queries the Radio Browser API asynchronously via
+  `libcurl` (with typed query entry); results can replace any slot, and slots
+  are saved in persistent settings. Volume and mute are adjusted in game with
+  `Fn+A` (mute), `Fn+S` (down), and `Fn+D` (up) and are remembered between
+  runs; the desktop emulator uses `0`, `-`, `=`, and `T` for the same
+  controls. Wanted stars no longer loop a siren: gaining a star plays a short
+  siren chirp and losing one plays a soft settle tone. Only a stolen police car
+  with its siren on (`G`) loops the siren, and `P` toggles all police siren
+  audio on/off (remembered).
 - **Wanted stars and police:** on-foot crimes add a star at most every 3
   seconds, and one wanted star cools down every 12 seconds while hidden from
   police. Police spawn more slowly (every 4 seconds), top out at 4 cars at 5
@@ -151,6 +156,7 @@ display/input/persistence layer.
 | Boost (in the city) | Shift |
 | Siren toggle (stolen police car) | G |
 | Siren audio toggle (wanted chirps + cop loop) | P |
+| Radio setup / station search | W/S choose, Enter select, Esc back; type letters/numbers in search |
 | Service pad: cycle repair / paint / upgrade option | H |
 | Map (free city) | M |
 | Toggle radio | R |
@@ -203,7 +209,7 @@ The packaged artifact is written to `dist/` (current version: `0.2.2`,
 | `src/game/boards/cardputerzero.h` | Board hooks, main RGB565 canvas, city presentation, battery hook |
 | `src/game/world/` | Free-city engine: renderer, traffic, people, driver traits, foot mode, doors/venues (`doors.h`), jobs (`jobs.h`), beach props (`beach.h`) |
 | `src/compat/` | Arduino, `Arduino_GFX`, `Preferences`, timing, and random shims |
-| `src/platform/` | Keyboard input, synthesized audio (`mtz_audio`), ffplay stream radio (`mtz_stream`), battery sysfs reader, shared screen/framebuffer |
+| `src/platform/` | Keyboard/text input, synthesized audio (`mtz_audio`), ffplay stream radio (`mtz_stream`), Radio Browser client (`mtz_radio_browser`), battery sysfs reader, shared screen/framebuffer |
 | `src/app/` | LVGL display/desktop emulator lifecycle |
 | `tools/make_icon.py` | Generates the 256x256 game icon |
 | `game-main/` | Original ESP32 Arduino project, kept unchanged for reference |
@@ -220,7 +226,8 @@ The packaged artifact is written to `dist/` (current version: `0.2.2`,
 | ![](screenshot/microtheft-settings.png) | ![](screenshot/microtheft-view.png) |
 | ![](screenshot/microtheft-howto.png) | ![](screenshot/microtheft-goals.png) |
 | ![](screenshot/microtheft-stats.png) | ![](screenshot/microtheft-snipes.png) |
-| ![](screenshot/microtheft-service.png) | |
+| ![](screenshot/microtheft-service.png) | ![](screenshot/microtheft-radio.png) |
+| ![](screenshot/microtheft-radio-search.png) | |
 
 
 ## Credits and license

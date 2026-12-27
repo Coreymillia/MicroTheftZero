@@ -4,6 +4,7 @@
 #include "platform/mtz_input.h"
 #include "platform/mtz_audio.h"
 #include "platform/mtz_stream.h"
+#include "platform/mtz_radio_browser.h"
 #include "platform/mtz_video.h"
 
 #include <lvgl.h>
@@ -129,6 +130,25 @@ public:
                     break;
                 case SDL_KEYDOWN:
                 case SDL_KEYUP: {
+                    if (mtz_input::textInputActive()) {
+                        if (event.type == SDL_KEYDOWN && event.key.repeat == 0) {
+                            const SDL_Keycode sym = event.key.keysym.sym;
+                            if (sym == SDLK_BACKSPACE) mtz_input::textInputBackspace();
+                            else if (sym == SDLK_ESCAPE) mtz_input::textInputCancel();
+                            else if (sym == SDLK_RETURN || sym == SDLK_KP_ENTER) mtz_input::textInputSubmit();
+                            else if (sym == SDLK_SPACE) mtz_input::textInputAppend(' ');
+                            else if (sym >= SDLK_a && sym <= SDLK_z) mtz_input::textInputAppend(static_cast<char>('A' + (sym - SDLK_a)));
+                            else if (sym >= SDLK_0 && sym <= SDLK_9) mtz_input::textInputAppend(static_cast<char>('0' + (sym - SDLK_0)));
+                            else if (sym == SDLK_MINUS) mtz_input::textInputAppend('-');
+                            else if (sym == SDLK_PERIOD) mtz_input::textInputAppend('.');
+                            else if (sym == SDLK_COMMA) mtz_input::textInputAppend(',');
+                            else if (sym == SDLK_SLASH) mtz_input::textInputAppend('/');
+                            else if (sym == SDLK_QUOTE) mtz_input::textInputAppend('\'');
+                            else if (sym == SDLK_PLUS) mtz_input::textInputAppend('+');
+                            else if (sym == SDLK_EQUALS) mtz_input::textInputAppend('=');
+                        }
+                        break;
+                    }
                     auto action_for = [](SDL_Keycode sym, mtz_input::Action& action) -> bool {
                         switch (sym) {
                             case SDLK_LEFT:
@@ -283,7 +303,9 @@ void write_screenshot(const char* path) {
 
 struct ScriptEvent {
     long frame;
+    int kind;   // 0 action, 1 text, 2 submit, 3 cancel
     mtz_input::Action action;
+    std::string text;
 };
 
 std::vector<ScriptEvent> parse_script(const char* text) {
@@ -298,24 +320,27 @@ std::vector<ScriptEvent> parse_script(const char* text) {
         if (colon != std::string::npos) {
             long frame = std::atol(item.substr(0, colon).c_str());
             std::string name = item.substr(colon + 1);
-            if (name == "left") events.push_back({frame, mtz_input::Action::Left});
-            else if (name == "right") events.push_back({frame, mtz_input::Action::Right});
-            else if (name == "up") events.push_back({frame, mtz_input::Action::Up});
-            else if (name == "down") events.push_back({frame, mtz_input::Action::Down});
-            else if (name == "use") events.push_back({frame, mtz_input::Action::Use});
-            else if (name == "boost") events.push_back({frame, mtz_input::Action::Boost});
-            else if (name == "map") events.push_back({frame, mtz_input::Action::Map});
-            else if (name == "shove") events.push_back({frame, mtz_input::Action::Shove});
-            else if (name == "radio") events.push_back({frame, mtz_input::Action::Radio});
-            else if (name == "mute") events.push_back({frame, mtz_input::Action::Mute});
-            else if (name == "voldown") events.push_back({frame, mtz_input::Action::VolumeDown});
-            else if (name == "volup") events.push_back({frame, mtz_input::Action::VolumeUp});
-            else if (name == "station") events.push_back({frame, mtz_input::Action::Station});
-            else if (name == "siren") events.push_back({frame, mtz_input::Action::Siren});
-            else if (name == "sirenaudio") events.push_back({frame, mtz_input::Action::SirenAudio});
-            else if (name == "service") events.push_back({frame, mtz_input::Action::Service});
-            else if (name == "press") events.push_back({frame, mtz_input::Action::Press});
-            else if (name == "back") events.push_back({frame, mtz_input::Action::Back});
+            if (name.rfind("type=", 0) == 0) events.push_back({frame, 1, mtz_input::Action::Press, name.substr(5)});
+            else if (name == "textenter") events.push_back({frame, 2, mtz_input::Action::Press, std::string()});
+            else if (name == "textesc") events.push_back({frame, 3, mtz_input::Action::Press, std::string()});
+            else if (name == "left") events.push_back({frame, 0, mtz_input::Action::Left, std::string()});
+            else if (name == "right") events.push_back({frame, 0, mtz_input::Action::Right, std::string()});
+            else if (name == "up") events.push_back({frame, 0, mtz_input::Action::Up, std::string()});
+            else if (name == "down") events.push_back({frame, 0, mtz_input::Action::Down, std::string()});
+            else if (name == "use") events.push_back({frame, 0, mtz_input::Action::Use, std::string()});
+            else if (name == "boost") events.push_back({frame, 0, mtz_input::Action::Boost, std::string()});
+            else if (name == "map") events.push_back({frame, 0, mtz_input::Action::Map, std::string()});
+            else if (name == "shove") events.push_back({frame, 0, mtz_input::Action::Shove, std::string()});
+            else if (name == "radio") events.push_back({frame, 0, mtz_input::Action::Radio, std::string()});
+            else if (name == "mute") events.push_back({frame, 0, mtz_input::Action::Mute, std::string()});
+            else if (name == "voldown") events.push_back({frame, 0, mtz_input::Action::VolumeDown, std::string()});
+            else if (name == "volup") events.push_back({frame, 0, mtz_input::Action::VolumeUp, std::string()});
+            else if (name == "station") events.push_back({frame, 0, mtz_input::Action::Station, std::string()});
+            else if (name == "siren") events.push_back({frame, 0, mtz_input::Action::Siren, std::string()});
+            else if (name == "sirenaudio") events.push_back({frame, 0, mtz_input::Action::SirenAudio, std::string()});
+            else if (name == "service") events.push_back({frame, 0, mtz_input::Action::Service, std::string()});
+            else if (name == "press") events.push_back({frame, 0, mtz_input::Action::Press, std::string()});
+            else if (name == "back") events.push_back({frame, 0, mtz_input::Action::Back, std::string()});
         }
         if (comma == std::string::npos) break;
         pos = comma + 1;
@@ -367,11 +392,20 @@ int Application::run() {
 #endif
         if (!running) break;
         while (script_index < script.size() && script[script_index].frame <= frame_number) {
-            const auto action = script[script_index].action;
-            mtz_input::post(action);
-            if (action == mtz_input::Action::Left || action == mtz_input::Action::Right ||
-                action == mtz_input::Action::Up || action == mtz_input::Action::Down) {
-                mtz_input::release(action);
+            const auto &ev = script[script_index];
+            if (ev.kind == 1) {
+                for (char c : ev.text) mtz_input::textInputAppend(c);
+            } else if (ev.kind == 2) {
+                mtz_input::textInputSubmit();
+            } else if (ev.kind == 3) {
+                mtz_input::textInputCancel();
+            } else {
+                const auto action = ev.action;
+                mtz_input::post(action);
+                if (action == mtz_input::Action::Left || action == mtz_input::Action::Right ||
+                    action == mtz_input::Action::Up || action == mtz_input::Action::Down) {
+                    mtz_input::release(action);
+                }
             }
             ++script_index;
         }
@@ -395,6 +429,7 @@ int Application::run() {
         }
     }
 
+    mtz_radio_browser::shutdown();
     mtz_stream::stop();
     mtz_audio::shutdown();
 

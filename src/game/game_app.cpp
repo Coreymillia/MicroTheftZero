@@ -17,6 +17,7 @@
 #include "mode.h"
 #include "world/goals.h"
 #include "world/stats.h"
+#include "radio.h"
 #if HAS_WORLD
 #include "world/world.h"
 #include "world/settings.h"
@@ -25,6 +26,7 @@
 #include "platform/mtz_input.h"
 #include "platform/mtz_audio.h"
 #include "platform/mtz_stream.h"
+#include "platform/mtz_radio_browser.h"
 
 Arduino_GFX *gfx = board::canvas;
 
@@ -52,19 +54,16 @@ float autoSaveT = 0;
 float statsSaveT = 0;
 int lastDistrict = 0;
 
-struct RadioStation {
-    const char *label;
-    const char *name;
-    const char *url;
-};
-const RadioStation STATIONS[3] = {
-    {"ROCK", "RADIO PARADISE ROCK", "https://stream.radioparadise.com/rock-128"},
-    {"RAP", "RPR1 HIP HOP", "https://streams.rpr1.de/rpr-hiphop-128-mp3"},
-    {"COUNTRY", "181.FM KICKIN COUNTRY", "https://listen.181fm.com/181-kickincountry_128k.mp3"},
-};
-int radioStation = 0;
 float streamRetry = 0;
 bool streamLostNotified = false;
+
+enum RadioView : uint8_t { RADIO_MAIN, RADIO_SEARCH_INPUT, RADIO_SEARCHING, RADIO_RESULTS };
+RadioView radioView = RADIO_MAIN;
+int radioSel = 0, radioSlotSel = 0, radioTargetSlot = 0, radioResultSel = 0, radioResultCount = 0;
+char radioQuery[61] = {};
+char radioMessage[48] = {};
+float radioMessageT = 0;
+mtz_radio_browser::SearchResult radioSearch;
 
 constexpr int kMainW = SCREEN_W;
 constexpr int kMainH = SCREEN_H;
@@ -173,8 +172,12 @@ void showVolumeToast() {
 }
 
 void showStationToast() {
+    if (!radio::stationValid(radio::stations[radio::current])) {
+        showToast("NO STATION");
+        return;
+    }
     char buf[48];
-    snprintf(buf, sizeof buf, "%s - %s", STATIONS[radioStation].label, STATIONS[radioStation].name);
+    snprintf(buf, sizeof buf, "%s", radio::stations[radio::current].name);
     showToast(buf);
 }
 
@@ -368,8 +371,12 @@ void showVolumeToast() {
 }
 
 void showStationToast() {
+    if (!radio::stationValid(radio::stations[radio::current])) {
+        showToast("NO STATION");
+        return;
+    }
     char buf[48];
-    snprintf(buf, sizeof buf, "%s - %s", STATIONS[radioStation].label, STATIONS[radioStation].name);
+    snprintf(buf, sizeof buf, "%s", radio::stations[radio::current].name);
     showToast(buf);
 }
 
@@ -516,6 +523,7 @@ void loadSettings() {
 
 void applySettings() {
     world::applySettings();
+    prefs.putBool("radioon", world::radioOn != 0);
     cityNeedsRender = true;
     uint8_t stored[world::KEPT_COUNT];
     world::storeSettings(stored);
@@ -745,6 +753,317 @@ void drawSnipeCollection() {
     drawCenteredText("ENTER/ESC: BACK", 150, C(0xffb8e0));
 }
 
+// ---------- SET RADIO submenu -------------------------------------------------
+void saveRadioStations() {
+    uint8_t buf[radio::STORE_BYTES];
+    if (radio::save(buf, sizeof buf) > 0) prefs.putBytes("radio", buf, radio::STORE_BYTES);
+    prefs.putUChar("station", (uint8_t)(radio::current < 0 ? 0 : radio::current));
+}
+
+void loadRadioStations() {
+    uint8_t buf[radio::STORE_BYTES];
+    const int len = (int)prefs.getBytes("radio", buf, sizeof buf);
+    if (!radio::load(buf, len)) {
+        radio::setDefaults();
+        const int old = prefs.getUChar("station", 0);
+        if (old >= 0 && old < radio::SLOTS) radio::current = old;
+    }
+    radio::normalizeCurrent();
+}
+
+bool radioEnabled() {
+#if HAS_WORLD
+    return world::radioOn != 0;
+#else
+    return true;
+#endif
+}
+void setRadioEnabled(bool on) {
+#if HAS_WORLD
+    world::radioOn = on ? 1 : 0;
+    applySettings();
+#else
+    (void)on;
+#endif
+}
+
+void radioSetMessage(const char *text) {
+    snprintf(radioMessage, sizeof radioMessage, "%s", text ? text : "");
+    radioMessageT = 2.2f;
+}
+
+void openRadio() {
+    mtz_input::endTextInput();
+    radio::normalizeCurrent();
+    radioView = RADIO_MAIN;
+    radioSlotSel = radio::current;
+    radioSel = radioSlotSel + 1;
+    radioMessage[0] = 0;
+    radioMessageT = 0;
+    setMode(Mode::Radio);
+}
+
+void radioBack() {
+    if (radioView == RADIO_SEARCH_INPUT) {
+        mtz_input::endTextInput();
+        radioView = RADIO_MAIN;
+        return;
+    }
+    if (radioView == RADIO_SEARCHING) {
+        mtz_radio_browser::cancel();
+        radioView = RADIO_SEARCH_INPUT;
+        mtz_input::beginTextInput(radioQuery);
+        return;
+    }
+    if (radioView == RADIO_RESULTS) {
+        radioView = RADIO_SEARCH_INPUT;
+        mtz_input::beginTextInput(radioQuery);
+        return;
+    }
+    mtz_input::endTextInput();
+    radioView = RADIO_MAIN;
+    setMode(Mode::Settings);
+}
+
+void radioAssign(int slot, const radio::Station &src) {
+    radio::Station st = src;
+    radio::sanitizeDisplay(st.name, st.name, sizeof st.name);
+    if (!radio::stationValid(st)) return;
+    radio::stations[slot] = st;
+    radio::current = slot;
+    saveRadioStations();
+    mtz_stream::stop();
+    streamRetry = 0;
+    streamLostNotified = false;
+    radioSlotSel = slot;
+    radioSel = slot + 1;
+    radioSetMessage("STATION SAVED");
+    mtz_audio::play(mtz_audio::Sfx::SELECT);
+}
+
+void radioStartSearch() {
+    snprintf(radioQuery, sizeof radioQuery, "%s", mtz_input::textInput());
+    mtz_input::endTextInput();
+    radioSetMessage("");
+    mtz_radio_browser::startSearch(radioQuery);
+    radioView = RADIO_SEARCHING;
+}
+
+void radioUpdate(float dt, int turn, int move, bool press) {
+    if (radioMessageT > 0.0f) radioMessageT -= dt;
+    if (radioView == RADIO_SEARCH_INPUT) {
+        if (mtz_input::takeTextSubmit()) {
+            radioStartSearch();
+        } else if (mtz_input::takeTextCancel()) {
+            mtz_input::endTextInput();
+            radioView = RADIO_MAIN;
+        }
+        return;
+    }
+    if (radioView == RADIO_SEARCHING) {
+        mtz_radio_browser::SearchResult res;
+        if (mtz_radio_browser::takeResult(res)) {
+            if (!res.cancelled && res.success && res.count > 0) {
+                radioSearch = res;
+                radioResultCount = res.count;
+                radioResultSel = 0;
+                radioTargetSlot = radioSlotSel;
+                radioView = RADIO_RESULTS;
+            } else {
+                radioSetMessage(res.error[0] ? res.error : "NO STATIONS FOUND");
+                radioView = RADIO_SEARCH_INPUT;
+                mtz_input::beginTextInput(radioQuery);
+            }
+        }
+        return;
+    }
+    if (radioView == RADIO_RESULTS) {
+        if (radioResultCount > 0) {
+            if (move != 0) radioResultSel = wrapIndex(radioResultSel - move, radioResultCount);
+            if (turn != 0) radioTargetSlot = wrapIndex(radioTargetSlot + turn, radio::SLOTS);
+            if (press) {
+                radioAssign(radioTargetSlot, radioSearch.items[radioResultSel]);
+                radioView = RADIO_MAIN;
+            }
+        } else if (press) {
+            radioView = RADIO_SEARCH_INPUT;
+            mtz_input::beginTextInput(radioQuery);
+        }
+        return;
+    }
+    const int rows = 8;
+    if (move != 0) radioSel = wrapIndex(radioSel - move, rows);
+    if (turn != 0 && radioSel >= 4 && radioSel <= 5)
+        radioSlotSel = wrapIndex(radioSlotSel + turn, radio::SLOTS);
+    if (!press) return;
+    switch (radioSel) {
+        case 0:
+            setRadioEnabled(!radioEnabled());
+            mtz_stream::stop();
+            streamRetry = 0;
+            streamLostNotified = false;
+            radioSetMessage(radioEnabled() ? "RADIO ON" : "RADIO OFF");
+            mtz_audio::play(mtz_audio::Sfx::SELECT);
+            break;
+        case 1:
+        case 2:
+        case 3: {
+            const int slot = radioSel - 1;
+            radioSlotSel = slot;
+            if (!radio::stationValid(radio::stations[slot])) {
+                radioSetMessage("SLOT EMPTY");
+                mtz_audio::play(mtz_audio::Sfx::SELECT);
+                break;
+            }
+            radio::current = slot;
+            saveRadioStations();
+            mtz_stream::stop();
+            streamRetry = 0;
+            streamLostNotified = false;
+            radioSetMessage("TUNED");
+            mtz_audio::play(mtz_audio::Sfx::SELECT);
+            break;
+        }
+        case 4:
+            radioTargetSlot = radioSlotSel;
+            radioMessageT = 0;
+            mtz_input::beginTextInput(radioQuery);
+            radioView = RADIO_SEARCH_INPUT;
+            mtz_audio::play(mtz_audio::Sfx::SELECT);
+            break;
+        case 5: {
+            const int slot = radioSlotSel;
+            if (!radio::stationValid(radio::stations[slot])) {
+                radioSetMessage("SLOT EMPTY");
+                mtz_audio::play(mtz_audio::Sfx::SELECT);
+                break;
+            }
+            radio::clearStation(radio::stations[slot]);
+            if (radio::current == slot) {
+                radio::normalizeCurrent();
+                mtz_stream::stop();
+                streamRetry = 0;
+                streamLostNotified = false;
+            }
+            saveRadioStations();
+            radioSetMessage("SLOT CLEARED");
+            mtz_audio::play(mtz_audio::Sfx::SELECT);
+            break;
+        }
+        case 6:
+            radio::setDefaults();
+            radio::current = 0;
+            radioSlotSel = 0;
+            radioSel = 1;
+            saveRadioStations();
+            mtz_stream::stop();
+            streamRetry = 0;
+            streamLostNotified = false;
+            radioSetMessage("DEFAULTS RESTORED");
+            mtz_audio::play(mtz_audio::Sfx::SELECT);
+            break;
+        case 7:
+            mtz_input::endTextInput();
+            radioView = RADIO_MAIN;
+            setMode(Mode::Settings);
+            break;
+    }
+}
+
+void drawRadioTitle(const char *title) {
+    gfx->setTextSize(2);
+    gfx->setTextColor(C(0xff3ea5));
+    gfx->setCursor(screen::cx - (int)strlen(title) * 6, 4);
+    gfx->print(title);
+}
+
+void drawRadio() {
+    fullFrame();
+    gfx->fillScreen(C(0x14002e));
+    if (radioView == RADIO_SEARCH_INPUT) {
+        drawRadioTitle("FIND STATIONS");
+        drawCenteredText("TYPE A STATION NAME OR LEAVE BLANK", 26, C(0x8a7aa8));
+        gfx->fillRoundRect(16, 40, 288, 24, 6, C(0x0a0014));
+        gfx->drawRoundRect(16, 40, 288, 24, 6, C(0xff3ea5));
+        const char *q = mtz_input::textInput();
+        const int len = (int)strlen(q);
+        char shown[64];
+        const int start = len > 40 ? len - 40 : 0;
+        snprintf(shown, sizeof shown, "%s%s", q + start, ((int)(modeT * 2.0f) & 1) ? "_" : " ");
+        gfx->setTextSize(1);
+        gfx->setTextColor(len > 0 ? C(0xffffff) : C(0x8a7aa8));
+        gfx->setCursor(24, 48);
+        gfx->print(len > 0 ? shown : (((int)(modeT * 2.0f) & 1) ? "_" : " "));
+        drawCenteredText("ENTER: SEARCH  ESC: CANCEL", 82, C(0xffb8e0));
+        if (radioMessageT > 0.0f && radioMessage[0]) drawCenteredText(radioMessage, 100, C(0xffd84a));
+        else drawCenteredText("LEAVE BLANK FOR POPULAR STATIONS", 100, C(0x8a7aa8));
+        return;
+    }
+    if (radioView == RADIO_SEARCHING) {
+        drawRadioTitle("FIND STATIONS");
+        drawCenteredText("SEARCHING...", 60, C(0xffffff));
+        drawCenteredText(radioQuery[0] ? radioQuery : "POPULAR STATIONS", 82, C(0x3ef0ff));
+        drawCenteredText("ESC: CANCEL", 112, C(0xffb8e0));
+        return;
+    }
+    if (radioView == RADIO_RESULTS) {
+        drawRadioTitle("RESULTS");
+        char head[48];
+        snprintf(head, sizeof head, "ADD TO SLOT %d  A/D CHANGE", radioTargetSlot + 1);
+        drawCenteredText(head, 24, C(0xffd84a));
+        if (radioResultCount <= 0) {
+            drawCenteredText("NO STATIONS FOUND", 72, C(0xffffff));
+            drawCenteredText("ESC: BACK", 152, C(0xffb8e0));
+            return;
+        }
+        const int visible = 7, rowH = 15, startY = 38;
+        const int maxStart = max(0, radioResultCount - visible);
+        const int start = constrain(radioResultSel - 3, 0, maxStart);
+        for (int row = 0; row < visible; row++) {
+            const int i = start + row;
+            if (i >= radioResultCount) break;
+            const int y = startY + row * rowH;
+            const bool sel = i == radioResultSel;
+            if (sel) gfx->fillRoundRect(10, y - 2, 300, 12, 5, C(0xff3ea5));
+            gfx->setTextSize(1);
+            gfx->setTextColor(sel ? C(0xffffff) : C(0xffb8e0));
+            gfx->setCursor(20, y);
+            gfx->print(radioSearch.items[i].name);
+        }
+        drawCenteredText("W/S CHOOSE  A/D SLOT  ENTER ADD", 146, C(0xffb8e0));
+        drawCenteredText("ESC: BACK", 158, C(0xffb8e0));
+        return;
+    }
+    drawRadioTitle("SET RADIO");
+    const int startY = 30, rowH = 15;
+    for (int i = 0; i < 8; i++) {
+        char buf[64];
+        bool currentSlot = false;
+        if (i == 0) snprintf(buf, sizeof buf, "RADIO  %s", radioEnabled() ? "ON" : "OFF");
+        else if (i >= 1 && i <= 3) {
+            const int slot = i - 1;
+            if (radio::stationValid(radio::stations[slot])) {
+                snprintf(buf, sizeof buf, "SLOT %d  %s", i, radio::stations[slot].name);
+                currentSlot = slot == radio::current;
+            } else {
+                snprintf(buf, sizeof buf, "SLOT %d  EMPTY", i);
+            }
+        } else if (i == 4) snprintf(buf, sizeof buf, "SEARCH + ADD TO SLOT %d", radioSlotSel + 1);
+        else if (i == 5) snprintf(buf, sizeof buf, "DELETE SLOT %d", radioSlotSel + 1);
+        else if (i == 6) snprintf(buf, sizeof buf, "RESET DEFAULTS");
+        else snprintf(buf, sizeof buf, "BACK");
+        const int y = startY + i * rowH;
+        const bool sel = i == radioSel;
+        if (sel) gfx->fillRoundRect(10, y - 2, 300, 12, 5, C(0xff3ea5));
+        gfx->setTextSize(1);
+        gfx->setTextColor(sel ? C(0xffffff) : (currentSlot ? C(0x3ef0ff) : C(0xffb8e0)));
+        gfx->setCursor(20, y);
+        gfx->print(buf);
+    }
+    if (radioMessageT > 0.0f && radioMessage[0]) drawCenteredText(radioMessage, 155, C(0xffd84a));
+    else drawCenteredText("W/S CHOOSE  A/D SLOT  ENTER  ESC: BACK", 155, C(0xffb8e0));
+}
+
 }  // namespace
 
 void game_setup() {
@@ -762,6 +1081,9 @@ void game_setup() {
         stats::readState(sbuf, (int)prefs.getBytes("stats", sbuf, sizeof sbuf));
     }
     city::place = min<int>(prefs.getUChar("place", PLACE_DEFAULT), city::PLACES - 1);
+#if HAS_WORLD
+    world::radioOn = prefs.getBool("radioon", true);
+#endif
     loadSettings();
 #if HAS_WORLD
     {
@@ -774,7 +1096,7 @@ void game_setup() {
 #if HAS_WORLD
     world::sirenSoundOn = prefs.getBool("siren", true);
 #endif
-    radioStation = min<int>(prefs.getUChar("station", 0), 2);
+    loadRadioStations();
     mtz_audio::init();
     intro::init();
     view3d::init();
@@ -830,6 +1152,7 @@ void game_loop() {
 
 #if HAS_WORLD
     if (radioKey) {
+#if HAS_WORLD
         world::radioOn = world::radioOn ? 0 : 1;
         applySettings();
         mtz_stream::stop();
@@ -837,17 +1160,23 @@ void game_loop() {
         streamLostNotified = false;
         mtz_audio::play(mtz_audio::Sfx::SELECT);
         world::say(world::radioOn ? "RADIO ON" : "RADIO OFF", 1.4f);
+#endif
     }
 #else
     (void)radioKey;
 #endif
     if (stationKey) {
-        radioStation = (radioStation + 1) % 3;
-        prefs.putUChar("station", radioStation);
-        mtz_stream::stop();
-        streamRetry = 0;
-        streamLostNotified = false;
-        showStationToast();
+        const int next = radio::nextActive(radio::current, 1);
+        if (next >= 0) {
+            radio::current = next;
+            prefs.putUChar("station", (uint8_t)radio::current);
+            mtz_stream::stop();
+            streamRetry = 0;
+            streamLostNotified = false;
+            showStationToast();
+        } else {
+            showToast("NO STATIONS");
+        }
         mtz_audio::play(mtz_audio::Sfx::SELECT);
     }
     if (sirenKey) {
@@ -909,6 +1238,9 @@ void game_loop() {
                 return;
             case Mode::Settings:
                 setMode(settingsFrom);
+                return;
+            case Mode::Radio:
+                radioBack();
                 return;
             case Mode::View:
                 setMode(Mode::Menu);
@@ -997,6 +1329,10 @@ void game_loop() {
             break;
         case Mode::Settings: {
             menu::Change change = menu::updateSettings(clicks, press);
+            if (change == menu::OPEN_RADIO) {
+                openRadio();
+                break;
+            }
             if (change == menu::DONE) {
                 setMode(settingsFrom);
                 break;
@@ -1009,6 +1345,10 @@ void game_loop() {
             drawSettings(dt, ms);
             break;
         }
+        case Mode::Radio:
+            radioUpdate(dt, turn, move, press);
+            if (mode == Mode::Radio) drawRadio();
+            break;
         case Mode::View:
             if (SCREEN_TURNS) pickRide(screen::lying ? ROAD_3D : ROAD_2D);
             else if (clicks) pickRide(FIRST_RIDE + wrapIndex(ride - FIRST_RIDE + clicks, kRideCount - FIRST_RIDE));
@@ -1185,6 +1525,7 @@ void game_loop() {
     const bool radioNow = !paused && inCar &&
                           (mode == Mode::City || mode == Mode::Play || mode == Mode::Siren ||
                            mode == Mode::Caught || mode == Mode::Wanted);
+    const bool hasStation = radio::stationValid(radio::stations[radio::current]);
     const bool prevStreamPlaying = mtz_stream::playing();
     mtz_stream::poll();
     if (prevStreamPlaying && !mtz_stream::playing()) {
@@ -1194,14 +1535,14 @@ void game_loop() {
             streamLostNotified = true;
         }
     }
-    if (!radioNow || !stationOn) {
+    if (!radioNow || !stationOn || !hasStation) {
         if (mtz_stream::playing()) mtz_stream::stop();
         streamRetry = 0;
         streamLostNotified = false;
     } else if (!mtz_stream::playing()) {
         if (streamRetry > 0) {
             streamRetry -= dt;
-        } else if (mtz_stream::play(STATIONS[radioStation].url, mtz_audio::volume())) {
+        } else if (mtz_stream::play(radio::stations[radio::current].url, mtz_audio::volume())) {
             mtz_stream::set_muted(mtz_audio::muted());
             streamLostNotified = false;
         } else {

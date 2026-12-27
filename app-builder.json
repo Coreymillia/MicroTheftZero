@@ -5,7 +5,7 @@
   "description": "Tiny open-city driving and street-life game for CardputerZero",
   "store": {
     "summary": "Drive, walk, and tune the radio in a tiny open city on CardputerZero",
-    "description": "Micro Theft is a tiny open-city driving and street-life game converted from ESP32 to CardputerZero. Explore a free city rendered natively at 320x170 with streets, traffic, police, wanted stars, and coins, or play the three-lane road in chase-camera 3D and top-down 2D views. Street Mode adds walking, vehicle swapping, driver personalities, moving-car grabs, pedestrian chats and shoves, health, an owned hero car with crash durability, flame-out regeneration, drive-in service pads, random repair kits and a garage with paint and upgrades, a job board with delivery and taxi work, a diner, safe house, impound lot, an arcade with Tetris vs CPU (with a ghost piece), interactive beach props (umbrellas, chairs, towels, and balls), a redrawn Harbor District with low warehouses, a plaza, map color, and an entry toast, a hidden color-variant snipe hunt, lifetime stats with a smoothed play-style rating, and persistent career goals. Includes synthesized sound effects, local music loops, and streaming radio presets (Rock, Rap, and Country) with station cycling, plus day/night and weather settings, persistent settings, battery status, and keyboard controls.",
+    "description": "Micro Theft is a tiny open-city driving and street-life game converted from ESP32 to CardputerZero. Explore a free city rendered natively at 320x170 with streets, traffic, police, wanted stars, and coins, or play the three-lane road in chase-camera 3D and top-down 2D views. Street Mode adds walking, vehicle swapping, driver personalities, moving-car grabs, pedestrian chats and shoves, health, an owned hero car with crash durability, flame-out regeneration, drive-in service pads, random repair kits and a garage with paint and upgrades, a job board with delivery and taxi work, a diner, safe house, impound lot, an arcade with Tetris vs CPU (with a ghost piece), interactive beach props (umbrellas, chairs, towels, and balls), a redrawn Harbor District with low warehouses, a plaza, map color, and an entry toast, a hidden color-variant snipe hunt, lifetime stats with a smoothed play-style rating, and persistent career goals. Includes synthesized sound effects, local music loops, and a SET RADIO submenu with Radio Browser station search plus three persistent custom station slots replacing the defaults, with station cycling, plus day/night and weather settings, persistent settings, battery status, and keyboard controls.",
     "categories": [
       "Games"
     ],
@@ -25,7 +25,9 @@
       "screenshot/microtheft-goals.png",
       "screenshot/microtheft-stats.png",
       "screenshot/microtheft-snipes.png",
-      "screenshot/microtheft-service.png"
+      "screenshot/microtheft-service.png",
+      "screenshot/microtheft-radio.png",
+      "screenshot/microtheft-radio-search.png"
     ],
     "icon": "assets/images/microtheft.png",
     "license": "MIT",

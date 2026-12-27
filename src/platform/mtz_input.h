@@ -30,4 +30,16 @@ bool take_siren();   // toggle a stolen police car siren
 bool take_siren_audio(); // toggle police siren audio
 bool take_service();     // cycle service-pad option
 
+// Text entry mode for search fields.
+void beginTextInput(const char *initial = "");
+void endTextInput();
+bool textInputActive();
+const char *textInput();
+void textInputAppend(char c);
+void textInputBackspace();
+void textInputSubmit();
+void textInputCancel();
+bool takeTextSubmit();
+bool takeTextCancel();
+
 }  // namespace mtz_input
