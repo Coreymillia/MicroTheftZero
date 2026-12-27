@@ -1,17 +1,38 @@
 #pragma once
 // Career goals/milestones, persisted separately from the player-state save so
-// they survive both Continue and New Game.
+// they survive both Continue and New Game. Two pages: basics and advanced.
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
 namespace goals {
 
-enum Id : uint8_t { COINS10, COINS50, COINS100, DRIVERS, VENUES, ARCADE, POLICE, SAFE, WANTED5, COUNT };
+enum Id : uint8_t {
+  COINS10, COINS50, COINS100, DRIVERS, VENUES, ARCADE, POLICE, SAFE, WANTED5,
+  COINS250, COINS500, ARCADE3, CARS25, POLICE3, SAFE3, WANTED5X3, ALL_PAGE1, COUNT
+};
+const int PAGE1_COUNT = 9;
+const int PAGE2_COUNT = 8;
+const uint32_t PAGE1_MASK = (1u << PAGE1_COUNT) - 1u;
 const uint32_t MAGIC = 0x4D54474Cu;   // "MTGL"
-const uint16_t VERSION = 1;
+const uint16_t VERSION = 2;
 
 struct State {
+  uint32_t magic;
+  uint16_t version;
+  uint16_t pad;
+  uint32_t doneMask;
+  int32_t totalCoins;
+  uint8_t driverMask;
+  uint8_t venueMask;
+  uint8_t reserved[2];
+  int32_t arcadeWins;
+  int32_t carsTaken;
+  int32_t policeCarsTaken;
+  int32_t safeEscapes;
+  int32_t wanted5Count;
+};
+struct OldState {
   uint32_t magic;
   uint16_t version;
   uint16_t doneMask;
@@ -20,30 +41,43 @@ struct State {
   uint8_t venueMask;
   uint8_t reserved[2];
 };
-State state = {MAGIC, VERSION, 0, 0, 0, 0, {0, 0}};
+State state = {MAGIC, VERSION, 0, 0, 0, 0, 0, {0, 0}, 0, 0, 0, 0, 0};
 bool dirty = false;
 const char *announce = nullptr;
 
 const char *const LABELS[COUNT] = {
   "COLLECT 10 COINS", "COLLECT 50 COINS", "COLLECT 100 COINS", "ALL DRIVER TYPES", "ALL 5 VENUES",
   "WIN THE ARCADE", "STEAL A POLICE CAR", "SAFE HOUSE ESCAPE", "REACH 5 STARS",
+  "COINS 250", "COINS 500", "ARCADE WINS 3", "CARS TAKEN 25", "POLICE CARS 3", "SAFE ESCAPES 3",
+  "5 STAR RUNS 3", "FINISH PAGE 1",
 };
 
-bool isDone(int id) { return id >= 0 && id < COUNT && ((state.doneMask >> id) & 1); }
+bool isDone(int id) { return id >= 0 && id < COUNT && ((state.doneMask >> id) & 1u); }
 int doneCount() {
   int n = 0;
   for (int i = 0; i < COUNT; i++) n += isDone(i) ? 1 : 0;
+  return n;
+}
+int pageCount(int page) { return page == 0 ? PAGE1_COUNT : PAGE2_COUNT; }
+int pageDone(int page) {
+  const int start = page == 0 ? 0 : PAGE1_COUNT, count = pageCount(page);
+  int n = 0;
+  for (int i = 0; i < count; i++) n += isDone(start + i) ? 1 : 0;
   return n;
 }
 int driverCount() { return (state.driverMask & 1) + ((state.driverMask >> 1) & 1) + ((state.driverMask >> 2) & 1); }
 int venueCount() { return (state.venueMask & 1) + ((state.venueMask >> 1) & 1) + ((state.venueMask >> 2) & 1) + ((state.venueMask >> 3) & 1) + ((state.venueMask >> 4) & 1); }
 
 bool unlock(Id id) {
-  const uint16_t bit = (uint16_t)(1u << id);
+  const uint32_t bit = 1u << id;
   if (state.doneMask & bit) return false;
   state.doneMask |= bit;
   announce = LABELS[id];
   dirty = true;
+  if (id < PAGE1_COUNT && (state.doneMask & PAGE1_MASK) == PAGE1_MASK && !(state.doneMask & (1u << ALL_PAGE1))) {
+    state.doneMask |= 1u << ALL_PAGE1;
+    announce = LABELS[ALL_PAGE1];
+  }
   return true;
 }
 
@@ -54,12 +88,16 @@ void onCoins(int n) {
   if (state.totalCoins >= 10) unlock(COINS10);
   if (state.totalCoins >= 50) unlock(COINS50);
   if (state.totalCoins >= 100) unlock(COINS100);
+  if (state.totalCoins >= 250) unlock(COINS250);
+  if (state.totalCoins >= 500) unlock(COINS500);
 }
 void onDriverTaken(int driver) {
   if (driver < 0 || driver > 2) return;
   state.driverMask |= (uint8_t)(1u << driver);
+  state.carsTaken++;
   dirty = true;
   if (driverCount() >= 3) unlock(DRIVERS);
+  if (state.carsTaken >= 25) unlock(CARS25);
 }
 void onVenueVisited(int kind) {
   if (kind < 0 || kind >= 5) return;
@@ -67,10 +105,30 @@ void onVenueVisited(int kind) {
   dirty = true;
   if (venueCount() >= 5) unlock(VENUES);
 }
-void onArcadeWin() { unlock(ARCADE); }
-void onPoliceCarTaken() { unlock(POLICE); }
-void onSafeHouseCleared() { unlock(SAFE); }
-void onWantedMax() { unlock(WANTED5); }
+void onArcadeWin() {
+  state.arcadeWins++;
+  dirty = true;
+  unlock(ARCADE);
+  if (state.arcadeWins >= 3) unlock(ARCADE3);
+}
+void onPoliceCarTaken() {
+  state.policeCarsTaken++;
+  dirty = true;
+  unlock(POLICE);
+  if (state.policeCarsTaken >= 3) unlock(POLICE3);
+}
+void onSafeHouseCleared() {
+  state.safeEscapes++;
+  dirty = true;
+  unlock(SAFE);
+  if (state.safeEscapes >= 3) unlock(SAFE3);
+}
+void onWantedMax() {
+  state.wanted5Count++;
+  dirty = true;
+  unlock(WANTED5);
+  if (state.wanted5Count >= 3) unlock(WANTED5X3);
+}
 
 const char *takeAnnouncement() {
   const char *r = announce;
@@ -87,16 +145,36 @@ int writeState(uint8_t *buf, int maxLen) {
   return SAVE_BYTES;
 }
 bool readState(const uint8_t *buf, int len) {
-  if (!buf || len < SAVE_BYTES) return false;
-  State s;
-  memcpy(&s, buf, sizeof s);
-  if (s.magic != MAGIC || s.version != VERSION) return false;
-  state = s;
-  state.magic = MAGIC;
-  state.version = VERSION;
-  dirty = false;
-  announce = nullptr;
-  return true;
+  if (!buf) return false;
+  if (len >= SAVE_BYTES) {
+    State s;
+    memcpy(&s, buf, sizeof s);
+    if (s.magic == MAGIC && s.version == VERSION) {
+      state = s;
+      state.magic = MAGIC;
+      state.version = VERSION;
+      dirty = false;
+      announce = nullptr;
+      return true;
+    }
+  }
+  if (len >= (int)sizeof(OldState)) {   // migrate version 1 goals
+    OldState o;
+    memcpy(&o, buf, sizeof o);
+    if (o.magic == MAGIC && o.version == 1) {
+      state = {};
+      state.magic = MAGIC;
+      state.version = VERSION;
+      state.doneMask = o.doneMask;
+      state.totalCoins = o.totalCoins;
+      state.driverMask = o.driverMask;
+      state.venueMask = o.venueMask;
+      dirty = true;
+      announce = nullptr;
+      return true;
+    }
+  }
+  return false;
 }
 
 }  // namespace goals

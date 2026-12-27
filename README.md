@@ -23,14 +23,16 @@ display/input/persistence layer.
   try to run you over. Press `E` next to a moving car to grab on and trade
   places with the driver; hold on while they react, or get shaken off.
   Pedestrians react to carjackings and shoves, and you can talk to them or
-  shove them with consequences. Free City keeps its usual driving start, and
-  `E` also gets out there.
+  shove them with consequences; some brave characters get up angry and fight
+  back with character-specific lines instead of only fleeing. Free City keeps
+  its usual driving start, and `E` also gets out there.
 - **Venue doorways:** marked signs near the start open simple venue overlays on
   foot: an arcade with Tetris vs CPU, a paint shop (5 coins per color change),
   a diner (3 coins restores health), a safe house that clears wanted stars and
   refills boost, and an impound lot to reclaim a car taken when caught while
-  driving. The arcade's Tetris vs CPU includes a ghost piece for your
-  playfield. Street Mode has 5 health pips; being run over costs one, and at
+  driving. Venues are also marked on the city map with colored dots and
+  A/P/S/D/I letters when zoomed in. The arcade's Tetris vs CPU includes a
+  ghost piece for your playfield. Street Mode has 5 health pips; being run over costs one, and at
   zero you wake at the safe house after losing half your coins.
 - **Beach props:** dry beach sand has umbrellas, chairs, towels, and balls.
   Walk into them in Street Mode to push chairs and umbrellas around, roll or
@@ -57,12 +59,14 @@ display/input/persistence layer.
   remembered. Volume and mute are adjusted in game with `Fn+A` (mute), `Fn+S`
   (down), and `Fn+D` (up) and are remembered between runs; the desktop
   emulator uses `0`, `-`, `=`, and `T` for the same controls.
-- **Career goals:** a **GOALS** entry in the main menu shows nine persistent
-  milestones with checkboxes and progress: 10/50/100 coins earned, taking a car
-  from each driver type, visiting all five venues, winning the arcade, stealing
-  a police car, escaping cops at the safe house, and reaching five wanted stars.
-  Goal progress is saved separately from the run save, so it survives both
-  Continue and New Game.
+- **Career goals:** a **GOALS** entry in the main menu shows two pages of
+  persistent milestones with checkboxes and progress. Page 1 covers 10/50/100
+  coins earned, taking a car from each driver type, visiting all five venues,
+  winning the arcade, stealing a police car, escaping cops at the safe house,
+  and reaching five wanted stars. Page 2 has advanced goals: 250/500 coins,
+  three arcade wins, 25 cars taken, three police cars stolen, three safe-house
+  escapes, three 5-star runs, and finishing page 1. Goal progress is saved
+  separately from the run save, so it survives both Continue and New Game.
 - **Continue / New Game:** city and Street Mode runs auto-save the player
   state (position, on-foot/vehicle state, paint, health, coins, wanted stars,
   impound state, and last parked car) when paused, when exiting to the menu,

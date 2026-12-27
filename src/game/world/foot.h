@@ -335,7 +335,8 @@ void shoveNearby() {
   const float d = max(0.01f, hypotf(dx, dy));
   knock(*p, dx / d * 0.65f, dy / d * 0.65f);
   mtz_audio::play(mtz_audio::Sfx::SHOVE);
-  say(pickLine(SHOVE_LINES, sizeof SHOVE_LINES / sizeof *SHOVE_LINES));
+  if (p->brave) say(fightLine(*p));
+  else say(pickLine(SHOVE_LINES, sizeof SHOVE_LINES / sizeof *SHOVE_LINES));
   addStars(isPolice(p->who) ? 2 : 1);
   for (auto &o : people) {
     if (!o.mood || &o == p) continue;
@@ -385,6 +386,7 @@ void ejectDriver(const Body &b) {
   findWay(p);
   p.scared = 1.5f;
   p.ejected = true;
+  p.brave = true;
   *slot = p;
   for (auto &o : people) {
     if (!o.mood || &o == slot) continue;

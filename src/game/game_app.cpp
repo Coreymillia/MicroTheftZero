@@ -39,6 +39,7 @@ constexpr int kRideCount = HAS_WORLD ? (int)RIDES : (int)RIDES - 1;
 int ride = FIRST_RIDE;
 Mode settingsFrom = Mode::Menu;
 int howPage = 1;   // 0 = Street Mode, 1 = Free City, 2 = Driving
+int goalsPage = 0;   // 0 = basic goals, 1 = advanced goals
 bool quitRequested = false;
 bool cityNeedsRender = true;
 bool mapFromCity = false;
@@ -405,6 +406,7 @@ void setMode(Mode m) {
     if (m == Mode::Intro) intro::reset();
     if (m == Mode::View || (m == Mode::Settings && settingsFrom == Mode::Menu)) wakeCity();
     if (m == Mode::HowTo) howPage = 1;
+    if (m == Mode::Goals) goalsPage = 0;
     if (m == Mode::Loading) loading::next();
     if (m == Mode::Play || m == Mode::View || m == Mode::Settings) game::reset();
 }
@@ -508,7 +510,8 @@ void drawFps() {
     gfx->print(buf);
 }
 
-void drawGoals() {
+void drawGoals(int page) {
+    page = page == 1 ? 1 : 0;
     fullFrame();
     gfx->fillScreen(C(0x14002e));
     gfx->setTextSize(2);
@@ -516,28 +519,43 @@ void drawGoals() {
     const char *title = "GOALS";
     gfx->setCursor(screen::cx - (int)strlen(title) * 6, 8);
     gfx->print(title);
-    char head[40];
-    snprintf(head, sizeof head, "%d OF %d DONE", goals::doneCount(), (int)goals::COUNT);
+    char head[48];
+    snprintf(head, sizeof head, "PAGE %d OF 2  %d OF %d DONE", page + 1, goals::pageDone(page), goals::pageCount(page));
     gfx->setTextSize(1);
     gfx->setTextColor(C(0xffffff));
     gfx->setCursor(screen::cx - (int)strlen(head) * 3, 28);
     gfx->print(head);
     static const int colX[2] = {8, 164};
     const int rowY = 46, rowH = 18;
-    for (int i = 0; i < goals::COUNT; i++) {
-        const int col = i < 5 ? 0 : 1, row = i < 5 ? i : i - 5;
+    const int start = page == 0 ? 0 : goals::PAGE1_COUNT;
+    const int count = goals::pageCount(page);
+    const int leftCount = (count + 1) / 2;
+    for (int j = 0; j < count; j++) {
+        const int id = start + j;
+        const int col = j < leftCount ? 0 : 1;
+        const int row = j < leftCount ? j : j - leftCount;
         const int x = colX[col], y = rowY + row * rowH;
-        const bool done = goals::isDone(i);
+        const bool done = goals::isDone(id);
         gfx->fillRect(x, y, 10, 10, done ? C(0x50ff90) : C(0x0a0014));
         gfx->drawRect(x, y, 10, 10, done ? C(0xffffff) : C(0x8a7ab0));
         if (done) {
             gfx->drawLine(x + 2, y + 5, x + 4, y + 7, C(0x0a0014));
             gfx->drawLine(x + 4, y + 7, x + 8, y + 2, C(0x0a0014));
         }
-        char label[40];
-        if (i == goals::DRIVERS) snprintf(label, sizeof label, "%s (%d/3)", goals::LABELS[i], goals::driverCount());
-        else if (i == goals::VENUES) snprintf(label, sizeof label, "%s (%d/5)", goals::LABELS[i], goals::venueCount());
-        else snprintf(label, sizeof label, "%s", goals::LABELS[i]);
+        char label[48];
+        const char *base = goals::LABELS[id];
+        if (page == 0) {
+            if (id == goals::DRIVERS) snprintf(label, sizeof label, "%s (%d/3)", base, goals::driverCount());
+            else if (id == goals::VENUES) snprintf(label, sizeof label, "%s (%d/5)", base, goals::venueCount());
+            else snprintf(label, sizeof label, "%s", base);
+        } else if (id == goals::COINS250) snprintf(label, sizeof label, "%s (%d/250)", base, min(goals::state.totalCoins, 250));
+        else if (id == goals::COINS500) snprintf(label, sizeof label, "%s (%d/500)", base, min(goals::state.totalCoins, 500));
+        else if (id == goals::ARCADE3) snprintf(label, sizeof label, "%s (%d/3)", base, min(goals::state.arcadeWins, 3));
+        else if (id == goals::CARS25) snprintf(label, sizeof label, "%s (%d/25)", base, min(goals::state.carsTaken, 25));
+        else if (id == goals::POLICE3) snprintf(label, sizeof label, "%s (%d/3)", base, min(goals::state.policeCarsTaken, 3));
+        else if (id == goals::SAFE3) snprintf(label, sizeof label, "%s (%d/3)", base, min(goals::state.safeEscapes, 3));
+        else if (id == goals::WANTED5X3) snprintf(label, sizeof label, "%s (%d/3)", base, min(goals::state.wanted5Count, 3));
+        else snprintf(label, sizeof label, "%s", base);
         gfx->setTextColor(done ? C(0x50ff90) : C(0xffffff));
         gfx->setCursor(x + 16, y + 2);
         gfx->print(label);
@@ -547,7 +565,7 @@ void drawGoals() {
     gfx->setTextColor(C(0xffd84a));
     gfx->setCursor(screen::cx - (int)strlen(line) * 3, 140);
     gfx->print(line);
-    const char *back = "PRESS ENTER OR ESC TO GO BACK";
+    const char *back = "LEFT/RIGHT: PAGE  ENTER/ESC: BACK";
     gfx->setTextColor(C(0xffb8e0));
     gfx->setCursor(screen::cx - (int)strlen(back) * 3, 154);
     gfx->print(back);
@@ -757,7 +775,8 @@ void game_loop() {
             if (press) setMode(Mode::Menu);
             break;
         case Mode::Goals:
-            drawGoals();
+            if (clicks) goalsPage = wrapIndex(goalsPage + clicks, 2);
+            drawGoals(goalsPage);
             if (press) setMode(Mode::Menu);
             break;
         case Mode::Settings: {

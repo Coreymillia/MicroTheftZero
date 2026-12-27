@@ -64,6 +64,39 @@ HOT void drawMap(const MapView &m) {
   const int copSize = m.r || m.px < 5 ? 2 : m.px < 9 ? 3 : 4;
   for (int i = COP0; i < BODIES; i++) if (bodies[i].mode == CHASES) dot(bodies[i].x, bodies[i].y, copSize, blink() ? C_TAIL : C_SIREN, C_BLACK);
   dot(me.x, me.y, m.r ? 4 : 7, C_PINK, C_WHITE);   // the player
+  // Venues: colored dots, and letters on the zoomed-in big map (A/P/S/D/I).
+  static const uint8_t VENUE_COL[5] = {C_PINK, C_YEL, C_MINT, C_TAIL, C_BLUE};
+  static const char VENUE_LETTER[6] = "APSDI";
+  for (int i = 0; i < venueCount; i++) {
+    const float vx = venues[i].x - m.midX, vy = venues[i].y - m.midY;
+    const int a = (int)lroundf((vy * c - vx * s) * m.px), b = (int)lroundf(-(vx * c + vy * s) * m.px);
+    if (a * a + b * b >= reach * reach) continue;
+    const int px = m.cx + a, py = m.cy + b;
+    if (m.r) {
+      rect(px - 2, py - 2, px + 2, py + 2, C_BLACK, -1);
+      rect(px - 1, py - 1, px + 1, py + 1, VENUE_COL[venues[i].kind], -1);
+    } else {
+      const int size = m.px >= 3.4f ? 3 : 2;
+      disc(px, py, size + 1, size + 1, C_BLACK, -1);
+      disc(px, py, size, size, VENUE_COL[venues[i].kind], -1);
+      if (m.px >= 3.4f) {   // tiny 3x5 letters above the dot
+        static const uint8_t GLY[5][5] = {
+          {2, 5, 7, 5, 5},   // A
+          {6, 5, 6, 4, 4},   // P
+          {3, 4, 2, 1, 6},   // S
+          {6, 5, 5, 5, 6},   // D
+          {7, 2, 2, 2, 7},   // I
+        };
+        const uint8_t *g = GLY[venues[i].kind < 5 ? venues[i].kind : 0];
+        const int lx = px - 1, ly = py - 9;
+        for (int r = 0; r < 5; r++) for (int c = 0; c < 3; c++) {
+          if (!(g[r] >> (2 - c) & 1)) continue;
+          rect(lx + c + 1, ly + r + 1, lx + c + 2, ly + r + 2, C_BLACK, -1);
+          rect(lx + c, ly + r, lx + c + 1, ly + r + 1, C_WHITE, -1);
+        }
+      }
+    }
+  }
 }
 
 void drawSmallMap() {   // turns with the car

@@ -16,7 +16,9 @@ struct Person {
   Mood mood;
   uint8_t who, dir;
   bool crossing, noticed, ejected;   // ejected: was pulled out of a car
+  bool brave, fighting;              // brave people get up and fight back after a shove
   float off, speed, walked, t, scared, wait;   // off: how far from the middle of the street
+  float anger, attack;
   Corner from, to;
   int ix, iy;                      // the place in 1/1024 cell, for quick checks
 };
@@ -24,6 +26,23 @@ const int WALKERS = WORLD_PEOPLE;
 Person people[WALKERS];
 inline bool isFast(int who) { return who == P_JOGGER || who == P_SKATER; }
 inline bool isPolice(int who) { return who == P_POLICE1 || who == P_POLICE2; }
+inline bool isBrave(int who) {
+  return who == P_POLICE1 || who == P_POLICE2 || who == P_JOGGER || who == P_SKATER || who == 6 || who == 12;
+}
+
+// A few lines that fit each kind of fighter.
+const char *fightLine(const Person &p) {
+  static const char *const GENERIC[] = {"YOU WANT SOME?", "COME ON THEN!", "TRY THAT AGAIN!", "I'LL GET YOU!", "OH YOU'RE DEAD!"};
+  static const char *const POLICE_L[] = {"ASSAULTING AN OFFICER!", "YOU'RE UNDER ARREST!", "STAY RIGHT THERE!"};
+  static const char *const FAST_L[] = {"WRONG RUNNER!", "CATCH ME THEN!", "TOO SLOW!"};
+  static const char *const EJECTED_L[] = {"THAT'S FOR MY CAR!", "NOW YOU GET IT!", "YOU OWE ME A RIDE!"};
+  if (isPolice(p.who)) return POLICE_L[(rnd() >> 8) % (sizeof POLICE_L / sizeof *POLICE_L)];
+  if (p.ejected) return EJECTED_L[(rnd() >> 8) % (sizeof EJECTED_L / sizeof *EJECTED_L)];
+  if (isFast(p.who)) return FAST_L[(rnd() >> 8) % (sizeof FAST_L / sizeof *FAST_L)];
+  return GENERIC[(rnd() >> 8) % (sizeof GENERIC / sizeof *GENERIC)];
+}
+
+void hurtPlayer(int n);   // foot.h
 
 bool peopleAhead(Ahead &a) {       // for traffic.h: people on the road
   bool found = false;
@@ -135,6 +154,7 @@ bool appear(Person &p, float nearest) {   // a new person near the player
   int who = 1 + (rnd() >> 8) % (PEOPLE - 1);
   while (used >> who & 1) who = who % (PEOPLE - 1) + 1;
   q.who = who;
+  q.brave = isBrave(who);
   q.mood = WALKS;
   q.speed = isFast(who) ? 0.2f : 0.09f + (rnd() >> 8 & 31) / 1000.0f;
   mark(q);
@@ -162,6 +182,8 @@ bool offWalls(Person &p, float m) {
 
 void knock(Person &p, float vx, float vy) {
   p.mood = LIES;
+  p.fighting = false;
+  p.anger = 0;
   p.t = 0;
   p.vx = vx * 0.95f;
   p.vy = vy * 0.95f;
@@ -203,9 +225,17 @@ void fall(Person &p, const Threat &t, float dt) {   // up in the air, sliding, l
         p.y = qy;
       }
     }
-    if (p.t <= 3.2f) return;
-    p.scared = 2.5f;
+    if (p.t <= (p.brave ? 1.8f : 3.2f)) return;
     p.noticed = false;
+    if (p.brave) {
+      p.scared = 0;
+      p.fighting = true;
+      p.anger = 7.0f;
+      p.attack = 0.5f;
+      say(fightLine(p));
+    } else {
+      p.scared = 2.5f;
+    }
   } else {
     if (p.t <= 0.42f) return;
     p.scared = 1.6f;
@@ -334,6 +364,41 @@ void movePeople(float dt) {
     if (p.mood == LIES) continue;
     if (p.up < 0.06f) hitByCar(p, t);
     if (p.mood == LIES || p.mood == JUMPS || jumpsAway(p, t)) continue;
+    if (p.fighting) {
+      p.anger -= dt;
+      const float dx = foot.x - p.x, dy = foot.y - p.y;
+      const float d = hypotf(dx, dy);
+      if (!onFoot || p.anger <= 0 || d > 3.0f || foot.down || outFor > 0) {
+        p.fighting = false;
+        p.scared = 1.0f;
+        findWay(p);
+      } else {
+        if (p.attack > 0) p.attack -= dt;
+        p.dir = fabsf(dx) > fabsf(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
+        if (d > 0.15f) {
+          const float step = min(d, 0.24f * dt);
+          p.x += dx / d * step;
+          p.y += dy / d * step;
+          p.walked += step;
+          offWalls(p, 0.03f);
+        } else if (p.attack <= 0) {
+          p.attack = 1.4f;
+          const float nx = d > 1e-4f ? dx / d : 1.0f, ny = d > 1e-4f ? dy / d : 0.0f;
+          const float qx = foot.x + nx * 0.18f, qy = foot.y + ny * 0.18f;
+          if (!closed(qx, qy)) {
+            foot.x = qx;
+            foot.y = qy;
+            me.x = foot.x;
+            me.y = foot.y;
+          }
+          foot.autoWalk = false;
+          hurtPlayer(1);
+          say(fightLine(p));
+        }
+        mark(p);
+        continue;
+      }
+    }
     walk(p, dt);
   }
 }
