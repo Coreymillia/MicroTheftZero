@@ -118,7 +118,7 @@ HOT void drawStack(int cx, int base, int r, int n, int z8) {   // coins lying on
 }
 
 // ---------- From far to near -------------------------------------------------------------
-enum Kind : uint8_t { T_PALM, T_LAMP, T_CAR, T_BODY, T_FALLEN, T_PERSON, T_COIN, T_DROP, T_ME, T_FOOT, T_DOOR, T_BEACH };
+enum Kind : uint8_t { T_PALM, T_LAMP, T_CAR, T_BODY, T_FALLEN, T_PERSON, T_COIN, T_DROP, T_ME, T_FOOT, T_BEACH };
 struct Thing {
   int32_t z, x, wx, wy;    // as the camera sees it, and its place in 1/4096 cell
   Kind kind;
@@ -207,40 +207,6 @@ HOT void drawBeachProp(const BeachProp &p, int32_t k, int sx, int base, int z8) 
   }
 }
 
-// A standing sign at a venue doorway, so the door is easy to spot from the street.
-void drawDoorSign(const Thing &t, int32_t k, int sx, int base, int z8) {
-  const int hh = max<int>(7, (k * 200 / 1000 + 128) >> 8);
-  const int ww = max<int>(5, hh * 2 / 3);
-  const int x0 = sx - ww / 2, y0 = base - hh;
-  rect(x0 - 1, y0 - 1, x0 + ww + 1, base + 1, C_BLACK, z8);
-  if (t.idx == V_ARCADE) {
-    rect(x0, y0, x0 + ww, base, C_GLASS, z8);
-    const int q = max<int>(2, ww / 2);
-    rect(x0 + 1, y0 + 1, x0 + q, y0 + q, C_SIREN, z8);
-    rect(x0 + q, y0 + 1, x0 + ww - 1, y0 + q, C_YEL, z8);
-    rect(x0 + 1, y0 + q, x0 + q, base - 1, C_PINK, z8);
-    rect(x0 + q, y0 + q, x0 + ww - 1, base - 1, C_MINT, z8);
-  } else if (t.idx == V_PAINT) {
-    const int third = max<int>(1, ww / 3);
-    rect(x0, y0, x0 + third, base, C_PINK, z8);
-    rect(x0 + third, y0, x0 + 2 * third, base, C_BLUE, z8);
-    rect(x0 + 2 * third, y0, x0 + ww, base, C_YEL, z8);
-  } else if (t.idx == V_DINER) {
-    rect(x0, y0, x0 + ww, base, C_YEL, z8);
-    rect(x0, y0, x0 + ww, y0 + max<int>(2, hh / 3), C_TAIL, z8);
-    rect(x0 + ww / 4, y0 + hh / 2, x0 + ww * 3 / 4, base - 1, C_WHITE, z8);
-  } else if (t.idx == V_IMPOUND) {
-    rect(x0, y0, x0 + ww, base, C_BLUE, z8);
-    rect(x0 + 1, y0 + hh / 2, x0 + ww - 1, y0 + hh * 3 / 4, C_WHITE, z8);
-    rect(x0 + 1, y0 + hh * 3 / 4, x0 + 2, base, C_BLACK, z8);
-    rect(x0 + ww - 2, y0 + hh * 3 / 4, x0 + ww - 1, base, C_BLACK, z8);
-  } else if (t.idx == V_SAFE) {
-    rect(x0, y0, x0 + ww, base, C_WHITE, z8);
-    rect(x0, y0, x0 + ww, y0 + max<int>(2, hh / 3), C_MINT, z8);
-    rect(x0 + ww / 2 - 1, y0 + hh / 2, x0 + ww / 2 + 1, base, C_GLASS, z8);
-  }
-}
-
 // A small mark over a driver who has noticed the walker: one yellow bar for
 // nervous, two red bars for aggressive.
 void drawDriverMark(const Body *b, int sx, int base, int32_t k, int z8) {
@@ -289,7 +255,6 @@ HOT void drawThing(const Thing &t) {
     case T_LAMP: drawLamp(sx, base, k, z8); break;
     case T_PERSON: drawPerson(people[t.idx], t.x, t.z, k); break;
     case T_FOOT: drawFoot(t.x, t.z, k); break;
-    case T_DOOR: drawDoorSign(t, k, sx, base, z8); break;
     case T_BEACH: drawBeachProp(beachProps[t.idx], k, sx, base, z8); break;
     case T_COIN:
       disc(sx, base - 1, max(1, coinR * 3 / 4), max(1, coinR / 5), C_BLACK, z8);
@@ -300,7 +265,11 @@ HOT void drawThing(const Thing &t) {
       if (d.t < DROP_SECONDS - 4 || (int)(d.t * 6) & 1) drawStack(sx, base - (int)(d.up * 4096) * F / t.z, coinR, d.n, z8);
       break;
     }
-    case T_ME: drawCar(t.wx, t.wy, t.c, t.s, PAINTS[mePaint], {braking}); break;
+    case T_ME: {
+      const bool cop = mePaint == COPCAR;
+      drawCar(t.wx, t.wy, t.c, t.s, PAINTS[mePaint], {braking, cop, cop && copSiren});
+      break;
+    }
     default: drawOther(t, k, sx, base, z8);
   }
 }
@@ -319,8 +288,6 @@ void drawThings() {
   }
   for (int i = 0; i < WALKERS; i++) if (people[i].mood) addAt(people[i].x, people[i].y, T_PERSON, i);
   for (int i = 0; i < DROPS; i++) if (drops[i].n) addAt(drops[i].x, drops[i].y, T_DROP, i);
-  for (int i = 0; i < venueCount; i++)
-    addThing((int32_t)(venues[i].x * 4096), (int32_t)(venues[i].y * 4096), T_DOOR, venues[i].kind, 0, 0, 700);
   for (int i = 0; i < BEACH_MAX; i++)
     if (beachProps[i].active)
       addThing((int32_t)(beachProps[i].x * 4096), (int32_t)(beachProps[i].y * 4096), T_BEACH, i, 0, 0, 250);

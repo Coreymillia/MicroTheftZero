@@ -6,7 +6,7 @@
 namespace world {
 
 const int TRAFFIC = WORLD_TRAFFIC, PUSHED = 8;     // driving, and parked cars that were pushed
-const int COPS = 5, COPCAR = 5;                    // police cars at the same time; their paint
+const int COPS = 5;                                // police cars at the same time
 const int COP0 = TRAFFIC + PUSHED, BODIES = COP0 + COPS;
 Body bodies[BODIES];
 const float CRUISE = 0.42f, CRUISE_TURN = 0.27f;   // cells per second

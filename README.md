@@ -69,6 +69,7 @@ display/input/persistence layer.
 | Use / talk / enter, grab or leave a vehicle | E |
 | Shove (Street Mode) | Ctrl |
 | Boost (in the city) | Shift |
+| Siren toggle (stolen police car) | G |
 | Map (free city) | M |
 | Toggle radio | R |
 | Cycle radio station (in car) | T |
@@ -86,9 +87,12 @@ are the Fn layer on `F/X/Z/C`; the game accepts `F/X/Z/C` directly without Fn
 as well. In Street Mode, a car stays stopped after you get in: press forward
 (`W`, `F`, or Up) to start driving and back (`S`, `X`, or Down) to brake to a
 stop. Press and hold back again while stopped to reverse; releasing back stops.
-Reverse has no auto throttle. A moving car can be grabbed from the side and
-held onto; the driver's personality decides whether you get in or get shaken
-off.
+Reverse has no auto throttle. Double-tap forward on foot to toggle auto-walk
+and steer with left/right. A moving car can be grabbed from the side and held
+onto; the driver's personality decides whether you get in or get shaken off. A
+stolen police car keeps its flashing roof lights and siren (toggle with `G`)
+and drives faster than normal cars. Venue doors are painted on the building
+walls with a small colored awning strip instead of floating signs.
 
 ## Build
 

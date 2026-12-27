@@ -111,7 +111,7 @@ inline int fadeOf(uint32_t z) {
 
 // One column of a house: x, from row y0 to y1; z: its distance; s: px per cell, 10.6;
 // u: how far along the wall. `foot`: its lower end can be seen.
-HOT void wallColumn(int x, int y0, int y1, uint32_t z, int32_t s, int side, uint32_t u, int cx, int cy, int floors, bool foot) {
+HOT void wallColumn(int x, int y0, int y1, uint32_t z, int32_t s, int side, uint32_t u, int cx, int cy, int floors, bool foot, int dir) {
   const int fade = fadeOf(z);
   const uint32_t h = hash(cy * MAP + cx + 999);
   const bool tower = floors > 5;
@@ -145,6 +145,28 @@ HOT void wallColumn(int x, int y0, int y1, uint32_t z, int32_t s, int side, uint
   if (!tower && foot && fp > (8 << 16)) {  // awning over the shops
     const int a = HORIZON + ((CAM10 - 147) * s >> 16);
     vlineIn(x, y0, y1, a, a + 1 + (16 * s >> 16), AWN + fade);
+  }
+  if (foot) {   // venue doorway painted on the wall (no floating marker)
+    for (int vi = 0; vi < venueCount; vi++) {
+      const VenueSpot &v = venues[vi];
+      if (v.cx != cx || v.cy != cy) continue;
+      bool match = false;
+      if (v.side <= 1) match = side == 0 && ((v.side == 0) == (dir > 0));
+      else match = side == 1 && ((v.side == 2) == (dir > 0));
+      if (!match) continue;
+      if (u < 22282u || u > 43254u) continue;   // about a third of the cell width, centered
+      const int rows = fp >> 16;
+      const int doorTop = y1 - max(2, rows * 3 / 4);
+      const int awnH = max(1, rows / 10);
+      uint8_t accent = C_PINK;
+      if (v.kind == V_PAINT) accent = C_YEL;
+      else if (v.kind == V_SAFE) accent = C_MINT;
+      else if (v.kind == V_DINER) accent = C_TAIL;
+      else if (v.kind == V_IMPOUND) accent = C_BLUE;
+      vlineIn(x, y0, y1, doorTop, y1, DARK + fade);
+      vlineIn(x, y0, y1, doorTop - awnH, doorTop, accent);
+      break;
+    }
   }
 }
 
@@ -239,7 +261,7 @@ HOT void drawColumns(uint32_t camX, uint32_t camY, int dirX, int dirY, int headi
       }
       if (yt < top) {
         const uint32_t u = side ? camX + (uint32_t)((int64_t)z * rx >> 14) : camY + (uint32_t)((int64_t)z * ry >> 14);
-        wallColumn(x, max(yt, y00), top, z, s, side, u & 0xffff, cx, cy, floors, first);
+        wallColumn(x, max(yt, y00), top, z, s, side, u & 0xffff, cx, cy, floors, first, side == 0 ? stepX : stepY);
         top = yt;
       }
       first = false;

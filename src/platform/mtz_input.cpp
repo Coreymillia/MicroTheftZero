@@ -35,6 +35,7 @@ std::atomic<bool> pending_radio{false};
 std::atomic<int> pending_volume{0};
 std::atomic<bool> pending_mute{false};
 std::atomic<bool> pending_station{false};
+std::atomic<bool> pending_siren{false};
 
 void release_held(std::atomic<int>& count) {
     int now = count.load();
@@ -134,6 +135,8 @@ int action_for_code(uint16_t code) {
             return static_cast<int>(Action::VolumeUp);
         case KEY_T:
             return static_cast<int>(Action::Station);
+        case KEY_G:
+            return static_cast<int>(Action::Siren);
         case KEY_E:
             return static_cast<int>(Action::Use);
         case KEY_ENTER:
@@ -152,7 +155,7 @@ void dispatch_key(uint16_t code, bool repeat) {
     const int action = action_for_code(code);
     if (action < 0) return;
     const Action a = static_cast<Action>(action);
-    if (repeat && (a == Action::Press || a == Action::Back || a == Action::Use || a == Action::Boost || a == Action::Map || a == Action::Shove || a == Action::Radio || a == Action::Mute || a == Action::Station)) return;
+    if (repeat && (a == Action::Press || a == Action::Back || a == Action::Use || a == Action::Boost || a == Action::Map || a == Action::Shove || a == Action::Radio || a == Action::Mute || a == Action::Station || a == Action::Siren)) return;
     post(a, repeat);
 }
 
@@ -182,7 +185,7 @@ void shutdown() {
 }
 
 void post(Action action, bool repeat) {
-    if (repeat && (action == Action::Press || action == Action::Back || action == Action::Use || action == Action::Boost || action == Action::Map || action == Action::Shove || action == Action::Radio || action == Action::Mute || action == Action::Station)) return;
+    if (repeat && (action == Action::Press || action == Action::Back || action == Action::Use || action == Action::Boost || action == Action::Map || action == Action::Shove || action == Action::Radio || action == Action::Mute || action == Action::Station || action == Action::Siren)) return;
     switch (action) {
         case Action::Left:
             pending_clicks.fetch_add(-1);
@@ -236,6 +239,9 @@ void post(Action action, bool repeat) {
             break;
         case Action::Station:
             pending_station.store(true);
+            break;
+        case Action::Siren:
+            pending_siren.store(true);
             break;
     }
 }
@@ -315,5 +321,6 @@ bool take_radio() { return pending_radio.exchange(false); }
 int take_volume() { return pending_volume.exchange(0); }
 bool take_mute() { return pending_mute.exchange(false); }
 bool take_station() { return pending_station.exchange(false); }
+bool take_siren() { return pending_siren.exchange(false); }
 
 }  // namespace mtz_input

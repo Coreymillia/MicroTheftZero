@@ -51,6 +51,8 @@ inline void knockFoot(float vx, float vy) {
   foot.up = max(foot.up, 0.01f);
   foot.v = 0;
   foot.go = foot.spin = 0;
+  foot.autoWalk = false;
+  foot.tapTime = 0;
 }
 
 // One step of the walker. `turn`/`move`: click counts; `holdTurn`/`holdMove`:
@@ -61,13 +63,29 @@ void moveFoot(float dt, int turn, int move, int holdTurn = 0, int holdMove = 0) 
     syncMeToFoot();
     return;
   }
+  const bool fwdNow = holdMove > 0 || move > 0;
+  const bool backNow = holdMove < 0 || move < 0;
+  foot.tapTime = max(0.0f, foot.tapTime - dt);
+  if (fwdNow && !foot.fwdPrev) {
+    if (foot.tapTime > 0) {
+      foot.autoWalk = !foot.autoWalk;
+      foot.tapTime = 0.0f;
+    } else {
+      foot.tapTime = 0.34f;
+    }
+  }
+  foot.fwdPrev = fwdNow;
+  if (backNow || foot.down) foot.autoWalk = false;
+
   if (holdTurn != 0) {
     foot.spin += constrain((float)holdTurn - foot.spin, -12.0f * dt, 12.0f * dt);
   } else {
     foot.spin = constrain(foot.spin + turn * 0.6f, -1.0f, 1.0f);
     foot.spin -= foot.spin * min(1.0f, dt * 6.0f);
   }
-  if (holdMove != 0) {
+  if (foot.autoWalk) {
+    foot.go += constrain(1.0f - foot.go, -12.0f * dt, 12.0f * dt);
+  } else if (holdMove != 0) {
     foot.go += constrain((float)holdMove - foot.go, -12.0f * dt, 12.0f * dt);
   } else {
     foot.go = constrain(foot.go + move * 0.6f, -1.0f, 1.0f);
@@ -299,6 +317,7 @@ bool canTalk() { return onFoot && nearPerson() != nullptr; }
 
 void talkNearby() {
   if (!onFoot) return;
+  foot.autoWalk = false;
   Person *p = nearPerson();
   if (!p) return;
   mtz_audio::play(mtz_audio::Sfx::TALK);
@@ -309,6 +328,7 @@ void talkNearby() {
 
 void shoveNearby() {
   if (!onFoot || foot.down) return;
+  foot.autoWalk = false;
   Person *p = nearPerson();
   if (!p) return;
   const float dx = p->x - foot.x, dy = p->y - foot.y;
@@ -420,6 +440,7 @@ void exitCar() {
   foot.who = FOOT_WHO;
   foot.dir = (uint8_t)((int)lroundf(foot.h / QUARTER_TURN) & 3);
   onFoot = true;
+  copSiren = false;
   mtz_audio::play(mtz_audio::Sfx::DOOR);
   setCameraHeight(FOOT_CAMH);
   me.v = 0;
@@ -446,6 +467,7 @@ void enterBody(int idx, bool moving = false) {
   me.v = moving ? b.v : 0;
   me.turn = 0;
   mePaint = b.paint;
+  copSiren = mePaint == COPCAR;
   toTurn = 0;
   bodies[idx] = {};
   foot = {};
@@ -476,6 +498,7 @@ void enterRoadside(int cx, int cy, int k) {
 void beginGrab(int idx) {
   const Body &b = bodies[idx];
   if (!b.mode) return;
+  foot.autoWalk = false;
   grabTarget = idx;
   grabTotal = b.driver == POLITE ? 0.25f : b.driver == NERVOUS ? 0.42f : 0.45f;
   grabLeft = grabTotal;
@@ -536,6 +559,7 @@ void useVehicle() {
     return;
   }
   if (grabTarget >= 0) return;
+  foot.autoWalk = false;
   const CarTarget t = findCar();
   if (!t.found) {
     talkNearby();

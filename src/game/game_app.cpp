@@ -531,6 +531,7 @@ void game_loop() {
     int volKey = mtz_input::take_volume();
     bool muteKey = mtz_input::take_mute();
     bool stationKey = mtz_input::take_station();
+    bool sirenKey = mtz_input::take_siren();
     bool press = board::takePress();
     bool back = mtz_input::take_back();
     uint32_t ms = millis();
@@ -556,6 +557,15 @@ void game_loop() {
         streamLostNotified = false;
         showStationToast();
         mtz_audio::play(mtz_audio::Sfx::SELECT);
+    }
+    if (sirenKey) {
+#if HAS_WORLD
+        if (!world::onFoot && world::mePaint == world::COPCAR) {
+            world::copSiren = !world::copSiren;
+            showToast(world::copSiren ? "SIREN ON" : "SIREN OFF");
+            mtz_audio::play(mtz_audio::Sfx::SELECT);
+        }
+#endif
     }
     if (muteKey) {
         mtz_audio::set_muted(!mtz_audio::muted());
@@ -839,7 +849,8 @@ void game_loop() {
     }
     mtz_audio::set_radio_active(radioNow && stationOn && !mtz_stream::playing());
 #if HAS_WORLD
-    mtz_audio::set_siren_active(mode == Mode::City && world::stars > 0);
+    mtz_audio::set_siren_active(mode == Mode::City &&
+                                (world::stars > 0 || (!world::onFoot && world::copSiren)));
 #else
     mtz_audio::set_siren_active(false);
 #endif

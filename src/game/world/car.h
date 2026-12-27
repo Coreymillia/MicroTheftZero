@@ -13,6 +13,7 @@ struct State {
 uint8_t mePaint = 0;          // the paint of the car the player drives now
 float boostLeft = 0;          // seconds of burst speed still left
 float boostCool = 0;          // seconds until the next boost is ready
+bool copSiren = false;        // stolen police car: flashing lights and siren on
 bool manualDrive = false;     // Street Mode: forward starts and back stops the car
 bool driveOn = false;         // manual drive: forward was pressed and back has not stopped it
 bool reversing = false;       // manual drive: backing up while back is held
@@ -37,6 +38,9 @@ struct Foot {
   float downT, safe;            // time left lying down; time until a car can hit again
   uint8_t who, dir;             // character picture, facing
   bool down;                    // knocked down: no control until standing up
+  bool autoWalk;                // double-tap forward toggles this on
+  float tapTime;                // how long the next tap counts as a double tap
+  bool fwdPrev;                 // forward was pressed last frame
 };
 Foot foot = {};
 bool onFoot = false;          // the player is walking, not driving
@@ -196,6 +200,7 @@ void placeCar() {
   plan = 0;
   me = {atX + 0.5f + LANE, atY + 3.4f, -QUARTER_TURN, 0, 0, 0, 0, 0, 0};
   mePaint = 0;
+  copSiren = false;
   boostLeft = 0;
   boostCool = 0;
   driveOn = false;

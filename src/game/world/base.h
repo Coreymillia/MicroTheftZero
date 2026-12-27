@@ -58,6 +58,7 @@ enum {
   C_HEAD = C_PLATE,
 };
 const int FADES = 4;
+const uint8_t COPCAR = 5;      // paint slot of police cars
 // Kinds of ground, each with FADES colors from GROUND on.
 enum { G_ROAD, G_WALK, G_EDGE, G_DASH, G_STRIPE, G_PLOT, G_PLOT2, G_SEA, G_SEA2, G_SHALLOW, G_FOAM, G_SAND, G_SAND2, G_N };
 uint32_t rgb[256];             // the color table, 0xRRGGBB
