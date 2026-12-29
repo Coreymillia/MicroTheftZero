@@ -289,6 +289,8 @@ void cruiseCity(float dt) {
 }
 
 void startCity(bool walk = false) {
+    goals::resetRun();
+    stats::setCoinsHeld(0);
     world::reset();
     world::byItself = false;
     world::manualDrive = walk;
@@ -611,12 +613,16 @@ void drawGoals(int page) {
         }
         char label[48];
         const char *base = goals::LABELS[id];
-        if (page == 0) {
-            if (id == goals::DRIVERS) snprintf(label, sizeof label, "%s (%d/3)", base, goals::driverCount());
-            else if (id == goals::VENUES) snprintf(label, sizeof label, "%s (%d/5)", base, goals::venueCount());
-            else snprintf(label, sizeof label, "%s", base);
-        } else if (id == goals::COINS250) snprintf(label, sizeof label, "%s (%d/250)", base, min(goals::state.totalCoins, 250));
-        else if (id == goals::COINS500) snprintf(label, sizeof label, "%s (%d/500)", base, min(goals::state.totalCoins, 500));
+        const int held = max(0, stats::state.coinsHeld);
+        int coinTarget = 0;
+        if (id == goals::COINS10) coinTarget = 10;
+        else if (id == goals::COINS50) coinTarget = 50;
+        else if (id == goals::COINS100) coinTarget = 100;
+        else if (id == goals::COINS250) coinTarget = 250;
+        else if (id == goals::COINS500) coinTarget = 500;
+        if (coinTarget > 0) snprintf(label, sizeof label, "%s (%d/%d)", base, min(held, coinTarget), coinTarget);
+        else if (id == goals::DRIVERS) snprintf(label, sizeof label, "%s (%d/3)", base, goals::driverCount());
+        else if (id == goals::VENUES) snprintf(label, sizeof label, "%s (%d/5)", base, goals::venueCount());
         else if (id == goals::ARCADE3) snprintf(label, sizeof label, "%s (%d/3)", base, min(goals::state.arcadeWins, 3));
         else if (id == goals::CARS25) snprintf(label, sizeof label, "%s (%d/25)", base, min(goals::state.carsTaken, 25));
         else if (id == goals::POLICE3) snprintf(label, sizeof label, "%s (%d/3)", base, min(goals::state.policeCarsTaken, 3));
@@ -628,7 +634,7 @@ void drawGoals(int page) {
         gfx->print(label);
     }
     char line[40];
-    snprintf(line, sizeof line, "COINS EARNED %d", goals::state.totalCoins);
+    snprintf(line, sizeof line, "COINS HELD %d", max(0, stats::state.coinsHeld));
     gfx->setTextColor(C(0xffd84a));
     gfx->setCursor(screen::cx - (int)strlen(line) * 3, 140);
     gfx->print(line);
@@ -677,43 +683,46 @@ void drawStats() {
     if (fw > 0) gfx->fillRect(bx, by, fw, bh, heatColour(stats::state.heat));
     gfx->drawRect(bx - 1, by - 1, bw + 2, bh + 2, C(0x8a3ab0));
 
-    static const char *const labels[12] = {
-        "TIME", "COINS", "SNIPES", "JOBS", "SHOVED", "PEOPLE HIT",
-        "COP FIGHTS", "COP CARS BURNED", "CAUGHT", "EVADED", "STREET FIGHTS", "STARS EARNED"
+    static const char *const labels[15] = {
+        "TIME", "HELD", "COLLECTED", "SPENT", "LOST", "SNIPES", "JOBS", "SHOVED",
+        "PEOPLE HIT", "COP FIGHTS", "COP CARS BURNED", "CAUGHT", "EVADED", "STREET FIGHTS", "STARS EARNED"
     };
-    char vals[12][20];
+    char vals[15][20];
     formatPlayTime(vals[0], sizeof vals[0], stats::state.playTime);
-    snprintf(vals[1], sizeof vals[1], "%d", stats::state.coinsCollected);
-    snprintf(vals[2], sizeof vals[2], "%d", stats::state.snipesTotal);
-    snprintf(vals[3], sizeof vals[3], "%d", stats::state.jobsDone);
-    snprintf(vals[4], sizeof vals[4], "%d", stats::state.peopleShoved);
-    snprintf(vals[5], sizeof vals[5], "%d", stats::state.peopleHitCar);
-    snprintf(vals[6], sizeof vals[6], "%d", stats::state.policeFights);
-    snprintf(vals[7], sizeof vals[7], "%d", stats::state.policeCarsBurned);
-    snprintf(vals[8], sizeof vals[8], "%d", stats::state.caught);
-    snprintf(vals[9], sizeof vals[9], "%d", stats::state.evaded);
-    snprintf(vals[10], sizeof vals[10], "%d", stats::state.fightsWon);
-    snprintf(vals[11], sizeof vals[11], "%d", stats::state.starsEarned);
-    for (int i = 0; i < 12; i++) {
-        const int col = i < 6 ? 0 : 1;
-        const int row = i % 6;
+    snprintf(vals[1], sizeof vals[1], "%d", max(0, stats::state.coinsHeld));
+    snprintf(vals[2], sizeof vals[2], "%d", stats::state.coinsCollected);
+    snprintf(vals[3], sizeof vals[3], "%d", stats::state.coinsSpent);
+    snprintf(vals[4], sizeof vals[4], "%d", stats::state.coinsLost);
+    snprintf(vals[5], sizeof vals[5], "%d", stats::state.snipesTotal);
+    snprintf(vals[6], sizeof vals[6], "%d", stats::state.jobsDone);
+    snprintf(vals[7], sizeof vals[7], "%d", stats::state.peopleShoved);
+    snprintf(vals[8], sizeof vals[8], "%d", stats::state.peopleHitCar);
+    snprintf(vals[9], sizeof vals[9], "%d", stats::state.policeFights);
+    snprintf(vals[10], sizeof vals[10], "%d", stats::state.policeCarsBurned);
+    snprintf(vals[11], sizeof vals[11], "%d", stats::state.caught);
+    snprintf(vals[12], sizeof vals[12], "%d", stats::state.evaded);
+    snprintf(vals[13], sizeof vals[13], "%d", stats::state.fightsWon);
+    snprintf(vals[14], sizeof vals[14], "%d", stats::state.starsEarned);
+    for (int i = 0; i < 15; i++) {
+        const int col = i < 8 ? 0 : 1;
+        const int row = i < 8 ? i : i - 8;
         const int x = col == 0 ? 8 : 164;
-        const int y = 54 + row * 12;
-        if (i == 2) {
-            gfx->fillRoundRect(x - 2, y - 1, 152, 11, 3, C(0x3a145a));
-            gfx->drawRoundRect(x - 2, y - 1, 152, 11, 3, C(0xffd84a));
+        const int y = 50 + row * 10;
+        if (i == 5) {
+            gfx->fillRoundRect(x - 2, y - 1, 152, 10, 3, C(0x3a145a));
+            gfx->drawRoundRect(x - 2, y - 1, 152, 10, 3, C(0xffd84a));
         }
         gfx->setTextSize(1);
-        gfx->setTextColor(i == 2 ? C(0xffd84a) : C(0xffffff));
+        gfx->setTextColor(i == 5 ? C(0xffd84a) : C(0xffffff));
         gfx->setCursor(x, y);
         gfx->print(labels[i]);
         const int vw = (int)strlen(vals[i]) * 6;
-        gfx->setTextColor(i == 2 ? C(0xffffff) : C(0xffd84a));
+        gfx->setTextColor(i == 5 ? C(0xffffff) : C(0xffd84a));
         gfx->setCursor(x + 148 - vw, y);
         gfx->print(vals[i]);
     }
-    drawCenteredText("LEFT/RIGHT: PAGE  ENTER: SNIPES", 134, C(0xffb8e0));
-    drawCenteredText("ESC: BACK", 146, C(0xffb8e0));
+    drawCenteredText("LEFT/RIGHT: PAGE  ENTER: SNIPES", 138, C(0xffb8e0));
+    drawCenteredText("ESC: BACK", 150, C(0xffb8e0));
 }
 
 void drawSnipeCollection() {

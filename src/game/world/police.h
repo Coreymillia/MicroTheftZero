@@ -232,7 +232,7 @@ void movePolice(float dt) {
   if (!stars) copHits = 0;
   if (held > WORLD_HOLD_SECONDS || copHits >= WORLD_HITS) {
     caughtFor = WORLD_CAUGHT_SECONDS;
-    lost = (coins + 1) / 2;
+    lost = min(coins, WORLD_COIN_LOSS_CAUGHT);
     held = 0;
   }
 }
@@ -244,9 +244,10 @@ void policeHit() {   // a police car ran into the player
   mtz_audio::play(mtz_audio::Sfx::HIT);
 }
 
-void letGo() {       // after the message: no stars, half the coins, and on
+void letGo() {       // after the message: no stars, a fixed coin loss, and on
   stats::onCaught();
   coins -= lost;
+  stats::onCoinsLost(lost);
   stars = copHits = 0;
   starNew = hitLeft = toTurn = 0;
 }

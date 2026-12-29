@@ -275,6 +275,8 @@ bool applyPlayerSave(const uint8_t *buf, int len) {
   }
   health = constrain((int)s.health, 1, MAX_HEALTH);
   coins = max(0, s.coins);
+  stats::setCoinsHeld(coins);
+  goals::onWallet(coins);
   stars = constrain(s.stars, 0, MAX_STARS);
   copHits = max(0, s.copHits);
   starLeft = s.starLeft;

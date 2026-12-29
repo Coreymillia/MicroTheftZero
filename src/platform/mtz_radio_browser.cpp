@@ -18,7 +18,7 @@ namespace {
 
 using Json = nlohmann::json;
 
-const char *const kUserAgent = "MicroTheft/0.2.2";
+const char *const kUserAgent = "MicroTheft/0.2.3";
 const char *const kMirrors[3] = {
   "https://de1.api.radio-browser.info",
   "https://de2.api.radio-browser.info",

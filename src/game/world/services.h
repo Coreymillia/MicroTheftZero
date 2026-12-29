@@ -79,6 +79,7 @@ bool servicePadUse() {
       return true;
     }
     coins -= cost;
+    stats::onCoinsSpent(cost);
     heroHealth = HERO_HEALTH_MAX;
     mtz_audio::play(mtz_audio::Sfx::PAINT);
     say("CAR REPAIRED!", 2.2f);
@@ -96,6 +97,7 @@ bool servicePadUse() {
       return true;
     }
     coins -= SERVICE_PAINT_COST;
+    stats::onCoinsSpent(SERVICE_PAINT_COST);
     paintPlayerCar(color);
     mtz_audio::play(mtz_audio::Sfx::PAINT);
     say("PAINTED!", 2.0f);
@@ -112,6 +114,7 @@ bool servicePadUse() {
       say(serviceSpeech, 2.2f);
     } else {
       coins -= cost;
+      stats::onCoinsSpent(cost);
       ++*lv;
       mtz_audio::play(mtz_audio::Sfx::SELECT);
       say("UPGRADED!", 2.0f);

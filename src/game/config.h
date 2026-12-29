@@ -81,6 +81,8 @@
 #define WORLD_COP_HIT_EVERY  2.5f    // seconds between counted police ram hits
 #define WORLD_COP_SEARCH_TIME 1.2f   // seconds a cop searches the last seen spot before moving on
 #define WORLD_CAUGHT_SECONDS 3.0f    // the message stays this long
+#define WORLD_COIN_LOSS_CAUGHT 5     // fixed coins lost when the police catch you
+#define WORLD_COIN_LOSS_KNOCKED_OUT 3 // fixed coins lost when knocked out on foot
 #define WORLD_DAY_SECONDS    288.0f  // a whole day at normal speed
 #define WORLD_FIGHT_HITS     3       // shoves needed to knock out a fighting pedestrian
 #define WORLD_FIGHT_HIT_SAFE 0.8f    // seconds of grace between pedestrian hits

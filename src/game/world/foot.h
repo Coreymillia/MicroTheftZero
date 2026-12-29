@@ -150,7 +150,9 @@ void hurtPlayer(int n) {
   if (health > 0) return;
   health = MAX_HEALTH;
   outFor = 2.5f;
-  coins /= 2;
+  const int lostCoins = min(coins, WORLD_COIN_LOSS_KNOCKED_OUT);
+  coins -= lostCoins;
+  stats::onCoinsLost(lostCoins);
   stars = copHits = 0;
   starLeft = starNew = 0;
   held = 0;

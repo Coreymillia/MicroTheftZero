@@ -390,6 +390,7 @@ void updateGarage(float dt, int turn, int holdTurn, int move, bool press) {
     else if (world::coins < 5) paintMsg = "NEED 5 COINS";
     else {
       world::coins -= 5;
+      stats::onCoinsSpent(5);
       world::paintPlayerCar(paintSel);
       mtz_audio::play(mtz_audio::Sfx::PAINT);
       paintMsg = "PAINTED!";
@@ -406,6 +407,7 @@ void updateGarage(float dt, int turn, int holdTurn, int move, bool press) {
       paintMsg = garageBuf;
     } else {
       world::coins -= cost;
+      stats::onCoinsSpent(cost);
       ++*lvl;
       mtz_audio::play(mtz_audio::Sfx::SELECT);
       paintMsg = "UPGRADED!";
@@ -487,6 +489,7 @@ void updateDiner(bool press) {
   else if (world::coins < 3) dinerMsg = "NEED 3 COINS";
   else {
     world::coins -= 3;
+    stats::onCoinsSpent(3);
     world::health = world::MAX_HEALTH;
     dinerMsg = "TASTY!";
     mtz_audio::play(mtz_audio::Sfx::TALK);
@@ -513,6 +516,7 @@ void updateImpound(bool press) {
   else if (world::coins < 10) impoundMsg = "NEED 10 COINS";
   else {
     world::coins -= 10;
+    stats::onCoinsSpent(10);
     if (world::releaseImpoundedCar()) {
       impoundMsg = "CAR RELEASED!";
       mtz_audio::play(mtz_audio::Sfx::DOOR);

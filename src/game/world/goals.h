@@ -1,6 +1,7 @@
 #pragma once
-// Career goals/milestones, persisted separately from the player-state save so
-// they survive both Continue and New Game. Two pages: basics and advanced.
+// Run goals/milestones. Coin goals track current wallet holdings and unlock
+// once per run; all goals reset when a New Game starts and survive Continue.
+// Two pages: basics and advanced.
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -15,7 +16,7 @@ const int PAGE1_COUNT = 9;
 const int PAGE2_COUNT = 8;
 const uint32_t PAGE1_MASK = (1u << PAGE1_COUNT) - 1u;
 const uint32_t MAGIC = 0x4D54474Cu;   // "MTGL"
-const uint16_t VERSION = 2;
+const uint16_t VERSION = 3;
 
 struct State {
   uint32_t magic;
@@ -46,9 +47,9 @@ bool dirty = false;
 const char *announce = nullptr;
 
 const char *const LABELS[COUNT] = {
-  "COLLECT 10 COINS", "COLLECT 50 COINS", "COLLECT 100 COINS", "ALL DRIVER TYPES", "ALL 5 VENUES",
+  "HOLD 10 COINS", "HOLD 50 COINS", "HOLD 100 COINS", "ALL DRIVER TYPES", "ALL 5 VENUES",
   "WIN THE ARCADE", "STEAL A POLICE CAR", "SAFE HOUSE ESCAPE", "REACH 5 STARS",
-  "COINS 250", "COINS 500", "ARCADE WINS 3", "CARS TAKEN 25", "POLICE CARS 3", "SAFE ESCAPES 3",
+  "HOLD 250 COINS", "HOLD 500 COINS", "ARCADE WINS 3", "CARS TAKEN 25", "POLICE CARS 3", "SAFE ESCAPES 3",
   "5 STAR RUNS 3", "FINISH PAGE 1",
 };
 
@@ -81,15 +82,28 @@ bool unlock(Id id) {
   return true;
 }
 
-void onCoins(int n) {
-  if (n <= 0) return;
-  state.totalCoins += n;
+void onWallet(int wallet) {
+  if (wallet <= 0) return;
+  if (wallet >= 10) unlock(COINS10);
+  if (wallet >= 50) unlock(COINS50);
+  if (wallet >= 100) unlock(COINS100);
+  if (wallet >= 250) unlock(COINS250);
+  if (wallet >= 500) unlock(COINS500);
+}
+void resetRun() {
+  state.magic = MAGIC;
+  state.version = VERSION;
+  state.doneMask = 0;
+  state.totalCoins = 0;
+  state.driverMask = 0;
+  state.venueMask = 0;
+  state.arcadeWins = 0;
+  state.carsTaken = 0;
+  state.policeCarsTaken = 0;
+  state.safeEscapes = 0;
+  state.wanted5Count = 0;
+  announce = nullptr;
   dirty = true;
-  if (state.totalCoins >= 10) unlock(COINS10);
-  if (state.totalCoins >= 50) unlock(COINS50);
-  if (state.totalCoins >= 100) unlock(COINS100);
-  if (state.totalCoins >= 250) unlock(COINS250);
-  if (state.totalCoins >= 500) unlock(COINS500);
 }
 void onDriverTaken(int driver) {
   if (driver < 0 || driver > 2) return;
@@ -146,14 +160,22 @@ int writeState(uint8_t *buf, int maxLen) {
 }
 bool readState(const uint8_t *buf, int len) {
   if (!buf) return false;
+  const uint32_t coinBits = (1u << COINS10) | (1u << COINS50) | (1u << COINS100) |
+                            (1u << COINS250) | (1u << COINS500) | (1u << ALL_PAGE1);
   if (len >= SAVE_BYTES) {
     State s;
     memcpy(&s, buf, sizeof s);
-    if (s.magic == MAGIC && s.version == VERSION) {
+    if (s.magic == MAGIC && (s.version == VERSION || s.version == 2)) {
       state = s;
       state.magic = MAGIC;
       state.version = VERSION;
-      dirty = false;
+      if (s.version == 2) {   // old lifetime coin goals -> wallet holdings from now on
+        state.doneMask &= ~coinBits;
+        state.totalCoins = 0;
+        dirty = true;
+      } else {
+        dirty = false;
+      }
       announce = nullptr;
       return true;
     }
@@ -165,8 +187,7 @@ bool readState(const uint8_t *buf, int len) {
       state = {};
       state.magic = MAGIC;
       state.version = VERSION;
-      state.doneMask = o.doneMask;
-      state.totalCoins = o.totalCoins;
+      state.doneMask = o.doneMask & ~coinBits;
       state.driverMask = o.driverMask;
       state.venueMask = o.venueMask;
       dirty = true;

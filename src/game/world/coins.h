@@ -48,11 +48,13 @@ void dropCoins(float x, float y, float vx, float vy) {
 
 void addCoins(int n) {
   mtz_audio::play(mtz_audio::Sfx::COIN);
-  goals::onCoins(n);
-  stats::onCoins(n);
   coinsNew = coinPop > 0.5f ? coinsNew + n : n;
+  const int before = coins;
   coins = min(MOST_COINS, coins + n);
+  const int gained = coins - before;
   coinPop = 1.2f;
+  goals::onWallet(coins);
+  stats::onCoins(gained);
 }
 
 void moveCoins(float dt) {

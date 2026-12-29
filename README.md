@@ -121,21 +121,24 @@ display/input/persistence layer.
   counts live in the **STATS** page rather than on the main HUD; press Enter on
   the SNIPES row to open the collection page.
 - **Profile stats and style rating:** the **STATS** page (right of the two goals
-  pages, in **GOALS**) shows lifetime play time, coins, snipes, jobs, shoves,
-  people hit by car, police fights, police cars burned, times caught/evaded,
-  street fights won, and stars earned. A smoothed aggression meter rates your
+  pages, in **GOALS**) shows lifetime play time, coins held/collected/spent/lost,
+  snipes, jobs, shoves, people hit by car, police fights, police cars burned,
+  times caught/evaded, street fights won, and stars earned. Coin losses are
+  fixed penalties: 5 coins when caught by police, 3 coins when knocked out on
+  foot. A smoothed aggression meter rates your
   play style from `CHILL CRUISER` through `CITY REGULAR`, `TROUBLEMAKER`,
   `MENACE`, and `MANIAC`; trouble raises it, snipes/coins/jobs/evading and quiet
   driving cool it down. Stats are stored in their own profile save and survive
   New Game and Continue.
 - **Career goals:** a **GOALS** entry in the main menu shows two pages of
-  persistent milestones with checkboxes and progress. Page 1 covers 10/50/100
-  coins earned, taking a car from each driver type, visiting all five venues,
-  winning the arcade, stealing a police car, escaping cops at the safe house,
-  and reaching five wanted stars. Page 2 has advanced goals: 250/500 coins,
-  three arcade wins, 25 cars taken, three police cars stolen, three safe-house
-  escapes, three 5-star runs, and finishing page 1. Goal progress is saved
-  separately from the run save, so it survives both Continue and New Game.
+  run milestones with checkboxes and progress. Coin goals now require holding
+  10/50/100/250/500 coins in your current wallet and unlock once per run.
+  Page 1 also covers taking a car from each driver type, visiting all five
+  venues, winning the arcade, stealing a police car, escaping cops at the safe
+  house, and reaching five wanted stars. Page 2 has advanced goals: three
+  arcade wins, 25 cars taken, three police cars stolen, three safe-house
+  escapes, three 5-star runs, and finishing page 1. Goal progress survives
+  Continue and is cleared when a New Game starts.
 - **Continue / New Game:** city and Street Mode runs auto-save the player
   state (position, on-foot/vehicle state, paint, health, coins, wanted stars,
   impound state, last parked car, hero durability and garage upgrades) when
@@ -197,8 +200,8 @@ cmake --build build/cp0-cross --config Release
 cmake --build build/cp0-cross --config Release --target package
 ```
 
-The packaged artifact is written to `dist/` (current version: `0.2.2`,
-`MicroTheft_0.2.2_rev1_arm64.deb`).
+The packaged artifact is written to `dist/` (current version: `0.2.3`,
+`MicroTheft_0.2.3_rev1_arm64.deb`).
 
 ## Source layout
 
